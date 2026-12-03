@@ -1,0 +1,367 @@
+{
+ "id": "exam14",
+ "title": "Practice exam 14",
+ "focus": "Lots of shell output and exit-status puzzles, file types and delete permissions, job control, runlevels vs targets, TCP/UDP",
+ "minutes": 80,
+ "total": 70,
+ "subjects": [
+  {
+   "n": 1,
+   "title": "The command interpreter (shell)",
+   "points": 20,
+   "parts": [
+    {
+     "id": "1a",
+     "points": 3,
+     "q": "What does the following print and what is the exit status of the whole command line? Explain.",
+     "code": "$ [ 10 -lt 9 ] || echo \"$?\"; echo st=$?",
+     "answer": "It prints `1`, then `st=0`. `[ 10 -lt 9 ]` is a numeric test (10 < 9) that is false, exit status 1. Because it failed, the command after || runs; at that moment $? is still the status of the test, so it prints 1. echo succeeds, so the status of the list is 0, which the second echo shows.",
+     "rubric": [
+      "1p: prints 1 ($? of the failed test)",
+      "1p: || runs the right side only on failure",
+      "1p: final status 0 (from echo)"
+     ],
+     "refs": [
+      "c5 s23",
+      "c3 s7"
+     ]
+    },
+    {
+     "id": "1b",
+     "points": 3,
+     "q": "What do the following print? Explain the difference between `=` and `-eq` in `[ ]`.",
+     "code": "$ [ 10 = 10.0 ]; echo $?\n$ [ 10 -eq 10.0 ]; echo $?",
+     "answer": "First line prints `1`: `=` compares strings, and \"10\" and \"10.0\" are different strings, so the test is false. Second line prints an error on stderr, `bash: [: 10.0: integer expression expected`, then `2`: -eq compares integers, and 10.0 is not an integer, so [ reports a usage error with exit status 2 (not just false = 1).",
+     "rubric": [
+      "1p: first: 1 - string comparison, different strings",
+      "1p: second: error message integer expression expected",
+      "1p: status 2 = error, not false"
+     ],
+     "refs": [
+      "c5 s23",
+      "c5 s24"
+     ]
+    },
+    {
+     "id": "1c",
+     "points": 3,
+     "q": "What does the following print? Explain each line of the output.",
+     "code": "$ echo a; false; echo $?; echo $?",
+     "answer": "Output: `a`, `1`, `0`. echo a prints a. false sets $? to 1, and the next echo prints 1. That echo itself succeeded, so the last echo prints 0: $? always refers to the last executed command, even an echo.",
+     "rubric": [
+      "1p: a",
+      "1p: 1 after false",
+      "1p: 0 because $? now refers to the previous echo"
+     ],
+     "refs": [
+      "c3 s7",
+      "c5 s16"
+     ]
+    },
+    {
+     "id": "1d",
+     "points": 3,
+     "q": "What do these two commands print? What appears on the terminal and why? How else can you write the first one?",
+     "code": "$ ls /nonexistent 2>&1 | wc -l\n$ ls /nonexistent | wc -l",
+     "answer": "First prints `1`: 2>&1 sends ls's error message into the pipe as well, so wc counts that one line. Second prints `0`: the error message goes to stderr, which still goes to the terminal (you see `ls: cannot access '/nonexistent': No such file or directory`), and nothing reaches the pipe. The first can be written `ls /nonexistent |& wc -l`.",
+     "rubric": [
+      "1p: first prints 1 (stderr redirected into the pipe)",
+      "1p: second prints 0, error goes to the terminal",
+      "1p: |& is equivalent to 2>&1 |"
+     ],
+     "refs": [
+      "c3 s7",
+      "c2 s20",
+      "c2 s21"
+     ]
+    },
+    {
+     "id": "1e",
+     "points": 4,
+     "q": "What does the following print? How many times does the loop body run? Explain.",
+     "code": "$ x=0; echo a b c | while read w; do x=$((x+1)); done; echo $x",
+     "answer": "It prints `0`. The loop body runs only once: `read w` reads a whole line, and the input is a single line \"a b c\" (all three words go into w). Also, each part of a pipeline runs in its own subshell, so the while loop changes x in a child process; when the pipeline ends, the parent shell still has x=0. Fix: avoid the pipe, e.g. `for w in a b c; ...` or `while read w; do ...; done < file`.",
+     "rubric": [
+      "1p: prints 0",
+      "1p: the loop body runs once: read reads a whole line",
+      "1.5p: the while loop runs in a subshell (pipeline), changes are lost",
+      "0.5p: a correct fix"
+     ],
+     "refs": [
+      "c5 s40",
+      "c5 s11",
+      "c5 s26"
+     ]
+    },
+    {
+     "id": "1f",
+     "points": 4,
+     "q": "What does the following print? Explain why the second test behaves this way and how to write it correctly.",
+     "code": "$ y=\n$ [ -z \"$y\" ] && echo empty\n$ [ -n $y ] && echo nonempty",
+     "answer": "It prints `empty` and then `nonempty`. y is empty. `[ -z \"$y\" ]` is true (zero length). In `[ -n $y ]` the unquoted empty variable disappears, so the command becomes `[ -n ]`: a test with one argument, which is true when that argument (the string \"-n\") is non-empty. Correct form: `[ -n \"$y\" ]`, which is false. Always quote variables inside [ ].",
+     "rubric": [
+      "1p: empty is printed",
+      "1p: nonempty is also printed",
+      "1.5p: unquoted empty var vanishes -> [ -n ] -> one non-empty string = true",
+      "0.5p: fix: quote \"$y\""
+     ],
+     "refs": [
+      "c5 s24",
+      "c5 s22"
+     ]
+    }
+   ]
+  },
+  {
+   "n": 2,
+   "title": "Data storage and file systems",
+   "points": 14,
+   "parts": [
+    {
+     "id": "2a",
+     "points": 4,
+     "q": "Besides regular files, which file types exist in Unix/Linux? For four of them give the letter shown by `ls -l` and explain briefly what they are.",
+     "answer": "d directory: contains names of other files and information about them; only the kernel writes to it. c character device: device accessed character by character (tty, serial port). b block device: block-oriented device (disks). p FIFO / named pipe: named IPC channel with FIFO order. s socket: IPC endpoint, local (Unix socket) or network (TCP/IP). l symbolic link: a file containing the name of another file. Regular files are `-`. Device I/O goes through drivers, not through the file system.",
+     "rubric": [
+      "4p: four correct types with letter and explanation (1p each: 0.5 letter+name, 0.5 explanation)"
+     ],
+     "refs": [
+      "c3 s12",
+      "c3 s13"
+     ]
+    },
+    {
+     "id": "2b",
+     "points": 4,
+     "q": "What permissions are needed to delete a file? Consider: (1) directory `d1` has mode `r-x` for you and the file `d1/f` has mode `rw-`; (2) directory `d2` has mode `-wx` for you and the file `d2/g` has mode `r--`. Can you delete `f` and `g` with `rm -f`? Explain.",
+     "answer": "Deleting removes an entry from the directory, so you need write and execute (search) permission on the directory; the file's own permissions do not matter. (1) No: rm fails with Permission denied, because d1 lacks w, even though f is writable. (2) Yes: d2 has w and x, so g is deleted even though it is read-only (plain rm would only ask for confirmation for a write-protected file, -f skips it). The file's data is freed only if it was the last hard link.",
+     "rubric": [
+      "1p: rule: w + x on the directory",
+      "1p: file's own permissions irrelevant",
+      "1p: (1) cannot delete f",
+      "1p: (2) can delete g"
+     ],
+     "refs": [
+      "c3 s17"
+     ]
+    },
+    {
+     "id": "2c",
+     "points": 3,
+     "q": "What does `fsck` do and when does it run? What is the sixth field of /etc/fstab for? What is the `lost+found` directory?",
+     "answer": "fsck checks a file system for inconsistencies and repairs them if possible (e.g. `fsck -t ext4 /dev/sdb2`); it runs before the FS is mounted, typically at boot. The sixth fstab field (fs_passno) gives the order of checks at boot: 1 for /, 2 for the other file systems, 0 = not checked (usual for remote FSs). Files that fsck finds with no directory entry (e.g. an inode still allocated after a crash) are recovered into lost+found.",
+     "rubric": [
+      "1p: fsck checks/repairs, run before mounting",
+      "1p: fs_passno: 1 root, 2 others, 0 none",
+      "1p: lost+found holds recovered orphan files"
+     ],
+     "refs": [
+      "c9 s15",
+      "c9 s18"
+     ]
+    },
+    {
+     "id": "2d",
+     "points": 3,
+     "q": "How does NFS (Network File System) work? What are RPC, stubs and marshalling?",
+     "answer": "NFS is a client-server distributed file system: the server exports a directory, the client mounts it into its local tree (`mount -t nfs fmi.unibuc.ro:/home /home`) and the VFS sends file operations to it. It uses RPC (Remote Procedure Call): a remote procedure is called as if it were local. A local call such as read goes to a client stub, which sends the request to the server stub, which runs the real procedure. Marshalling converts parameters and results from the local format to a network format (XDR, ASN.1) and back (unmarshalling).",
+     "rubric": [
+      "1p: client/server, export + mount",
+      "1p: RPC with client and server stubs",
+      "1p: marshalling/unmarshalling (XDR)"
+     ],
+     "refs": [
+      "c9 s23"
+     ]
+    }
+   ]
+  },
+  {
+   "n": 3,
+   "title": "Process control",
+   "points": 12,
+   "parts": [
+    {
+     "id": "3a",
+     "points": 3,
+     "q": "What are the parts (sections) of a process? Which of them do not exist in the program file and only appear at run time?",
+     "answer": "Text (the code), initialized data, uninitialized data (bss), heap (dynamic allocation), stack (function parameters, return addresses, local variables), plus the execution state (CPU registers, program counter). The executable file contains the code and the initialized data (and the size of bss); the stack, the heap, and the register state exist only once the program runs as a process.",
+     "rubric": [
+      "1.5p: text, data/bss, heap, stack, registers",
+      "1.5p: stack, heap and CPU state exist only at run time"
+     ],
+     "refs": [
+      "c4 s7",
+      "c4 s8"
+     ]
+    },
+    {
+     "id": "3b",
+     "points": 3,
+     "q": "In message passing, what synchronization modes exist for send and receive? What is a rendezvous?",
+     "answer": "Blocking (synchronous): blocking send - the sender waits until the message is received; blocking receive - the receiver waits until a message is available. Non-blocking (asynchronous): non-blocking send - the sender sends and continues; non-blocking receive - the receiver gets either a valid message or null. Any combination is possible; if both send and receive block, it is a rendezvous.",
+     "rubric": [
+      "1p: blocking send and receive",
+      "1p: non-blocking send and receive (valid or null)",
+      "1p: rendezvous = both blocking"
+     ],
+     "refs": [
+      "c4 s13"
+     ]
+    },
+    {
+     "id": "3c",
+     "points": 3,
+     "q": "Describe the state of the jobs after each step and what the final `jobs` shows.",
+     "code": "$ sleep 100 &\n$ sleep 200\n^Z\n$ jobs\n$ bg %2\n$ kill %1\n$ jobs",
+     "answer": "After line 1: job [1] sleep 100 runs in the background. Line 2: sleep 200 runs in the foreground; Ctrl-z sends SIGTSTP and job [2] is Stopped. `jobs` shows [1] Running sleep 100 & and [2] Stopped sleep 200. `bg %2` resumes job 2 in the background. `kill %1` sends SIGTERM to job 1, which terminates. The final `jobs` shows [1] Terminated sleep 100 (reported once) and [2] Running sleep 200 &.",
+     "rubric": [
+      "1p: job 2 stopped by Ctrl-z (SIGTSTP)",
+      "1p: bg %2 resumes it in the background",
+      "1p: kill %1 terminates job 1; final jobs: 1 Terminated, 2 Running"
+     ],
+     "refs": [
+      "c3 s8"
+     ]
+    },
+    {
+     "id": "3d",
+     "points": 3,
+     "q": "When are the signals SIGCHLD, SIGFPE and SIGSEGV generated, and by whom?",
+     "answer": "All are generated by the kernel. SIGCHLD: sent to a parent when one of its children terminates (or stops), asynchronously. SIGFPE: sent to a process that performs an arithmetic error such as division by zero. SIGSEGV: sent to a process that accesses memory illegally (e.g. unallocated memory). By default SIGFPE and SIGSEGV terminate the process (with a core dump); SIGCHLD is ignored by default.",
+     "rubric": [
+      "1p: SIGCHLD - child terminated, to parent",
+      "1p: SIGFPE - division by zero",
+      "1p: SIGSEGV - illegal memory access"
+     ],
+     "refs": [
+      "c4 s15"
+     ]
+    }
+   ]
+  },
+  {
+   "n": 4,
+   "title": "System services",
+   "points": 12,
+   "parts": [
+    {
+     "id": "4a",
+     "points": 4,
+     "q": "What are the System V runlevels? Explain the meaning of each and how init uses /etc/inittab and the /etc/rcN.d directories.",
+     "answer": "0 halt/power-off, 1 single-user, 2 multi-user without network, 3 multi-user with network, no GUI, 4 unused/special, 5 multi-user with network and GUI, 6 reboot. init (PID 1) reads the default runlevel (initdefault) from /etc/inittab, then runs the service scripts for that runlevel: /etc/rcN.d contains symbolic links to the scripts in /etc/init.d, executed in the lexicographic order of their names (plus rcS.d right after boot). `runlevel` shows the current one, `telinit N` changes it.",
+     "rubric": [
+      "2p: meaning of runlevels 0-6",
+      "1p: inittab gives the default runlevel",
+      "1p: rcN.d links to /etc/init.d scripts, lexicographic order"
+     ],
+     "refs": [
+      "c2 s6",
+      "c2 s7",
+      "c7 s6"
+     ]
+    },
+    {
+     "id": "4b",
+     "points": 4,
+     "q": "Technically, how do you disable, and then re-enable, the ssh service in runlevel 3 under System V? The question is not about the `service` or `update-rc.d` commands but about what they do. What is the LSB header in an init.d script for?",
+     "answer": "In /etc/rc3.d the service is a symbolic link to ../init.d/ssh. If its name starts with S followed by two digits (e.g. S20ssh), init starts it in that runlevel (the digits fix the order); to disable it, rename/recreate the link so that it starts with K + two digits (K01ssh), meaning kill/stop it when entering the runlevel. To enable, change it back to S..: `ln -s ../init.d/ssh S20ssh`. The LSB header (between ### BEGIN INIT INFO and ### END INIT INFO) lists e.g. Default-Start: 2 3 4 5 and Default-Stop: 0 1 6, which tools such as update-rc.d/chkconfig use to create the links.",
+     "rubric": [
+      "1p: links in /etc/rc3.d to /etc/init.d/ssh",
+      "1p: disable: K + 2 digits",
+      "1p: enable: S + 2 digits, digits give the order",
+      "1p: LSB header with Default-Start/Default-Stop"
+     ],
+     "refs": [
+      "c7 s6",
+      "c7 s8",
+      "c7 s9"
+     ]
+    },
+    {
+     "id": "4c",
+     "points": 4,
+     "q": "What are systemd targets? Give the targets that correspond to the old runlevels. What is default.target and how does systemd use it at boot?",
+     "answer": "Targets are units that group other units and serve as synchronization points during boot; they replace runlevels and have dependencies. Equivalents: poweroff.target (0), rescue.target (1, single user), multi-user.target (2/3, multi-user + network), graphical.target (5, + GUI), reboot.target (6). default.target is a symbolic link to one of them; at boot systemd loads the unit files (/etc/systemd/system, /lib/systemd/system), takes default.target, computes its dependencies and activates them (e.g. networking.service, crond.service), not in a fixed order but by dependencies.",
+     "rubric": [
+      "1p: target = group of units / synchronization point, replaces runlevels",
+      "1.5p: mapping of the five targets",
+      "1.5p: default.target is a symlink; systemd activates its dependencies"
+     ],
+     "refs": [
+      "c7 s13",
+      "c7 s14",
+      "c7 s15"
+     ]
+    }
+   ]
+  },
+  {
+   "n": 5,
+   "title": "Computer networks",
+   "points": 12,
+   "parts": [
+    {
+     "id": "5a",
+     "points": 3,
+     "q": "What is a protocol stack and how does it work? Explain what happens when an application sends data and when the data is received.",
+     "answer": "Network communication is organized in layers; each protocol layer uses the services of the layer immediately below and offers services to the one above. When sending, the application-level protocol passes the data down (application -> transport -> network -> link), each layer adding its own information, until the link layer sends it over the physical network. On reception the reverse path is followed: each layer processes and removes its part and passes the rest up to the application. A protocol is a specification (RFC), not an implementation.",
+     "rubric": [
+      "1p: layers, each using the layer below",
+      "1p: sending: down the stack to the physical network",
+      "1p: receiving: reverse path up the stack"
+     ],
+     "refs": [
+      "c11 s6",
+      "c11 s5"
+     ]
+    },
+    {
+     "id": "5b",
+     "points": 4,
+     "q": "What are the differences between TCP and UDP sockets? Give an example of an application suited to each.",
+     "answer": "TCP: a connection between two endpoints; guarantees correct, in-order delivery; lost/corrupted packets are retransmitted automatically; congestion control; byte-stream semantics like a pipe (you read bytes, message boundaries are not kept). UDP: no connection, no guarantees: datagrams may be lost, are not retransmitted and may arrive out of order; each read returns one whole datagram; less overhead. TCP: web (HTTP), SSH, email. UDP: DNS queries, syslog (port 514), streaming/voice.",
+     "rubric": [
+      "1.5p: TCP: connection, reliable, ordered, retransmission, byte stream",
+      "1.5p: UDP: no guarantees, datagrams read whole",
+      "1p: sensible examples"
+     ],
+     "refs": [
+      "c11 s13",
+      "c11 s14",
+      "c8 s5"
+     ]
+    },
+    {
+     "id": "5c",
+     "points": 3,
+     "q": "How can you download a web page \"by hand\" with telnet? What do you type? On which ports do HTTP and HTTPS run?",
+     "answer": "`telnet fmi.unibuc.ro 80` opens a TCP connection to the web server; then type `GET / HTTP/1.1`, `Host: fmi.unibuc.ro`, and an empty line (two CR/LF); the server answers with the headers and the HTML. HTTP uses port 80, HTTPS (encrypted) port 443. Command-line alternatives: curl, wget.",
+     "rubric": [
+      "1p: telnet host 80",
+      "1p: GET request + Host header + empty line",
+      "1p: ports 80 and 443"
+     ],
+     "refs": [
+      "c11 s16",
+      "c11 s17"
+     ]
+    },
+    {
+     "id": "5d",
+     "points": 2,
+     "q": "What is the difference between POP and IMAP? Why does SMTP make spam and spoofing easy?",
+     "answer": "POP copies the messages locally and deletes them from the server; IMAP works on the messages directly on the server (possibly keeping a partial local copy). SMTP, the protocol that sends mail, is old and requires neither authentication nor a verified sender, so anyone can send mail claiming to be anyone (counter-measures: SPF, DKIM, DMARC, reverse DNS).",
+     "rubric": [
+      "1p: POP vs IMAP",
+      "1p: SMTP has no authentication / sender check"
+     ],
+     "refs": [
+      "c11 s18",
+      "c11 s19"
+     ]
+    }
+   ]
+  }
+ ]
+}

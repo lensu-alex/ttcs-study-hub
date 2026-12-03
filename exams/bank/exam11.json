@@ -1,0 +1,373 @@
+{
+ "id": "exam11",
+ "title": "Practice exam 11",
+ "focus": "Shell basics, text filters (cut/sed/tr/awk), file systems, IPC and a Makefile puzzle",
+ "minutes": 80,
+ "total": 70,
+ "subjects": [
+  {
+   "n": 1,
+   "title": "The command interpreter (shell)",
+   "points": 16,
+   "parts": [
+    {
+     "id": "1a",
+     "points": 4,
+     "q": "What is a command interpreter (shell)? What is the difference between internal (built-in) and external commands? Give two examples of each.",
+     "answer": "The shell is a system program (command line interpreter, CLI) that reads user commands, interactively at a prompt or in batch mode from scripts, and executes them. Internal (built-in) commands are executed directly inside the shell process, without loading a program from disk: e.g. `cd`, `export`, `alias`, `fg`/`bg`, `exit`, `exec`. External commands are programs stored on disk that the shell finds through `$PATH`, loads and runs as a child process: e.g. `ls`, `pwd` (/bin/pwd), `cat`, `grep`. Some commands such as `cd` must be built in, because a child process cannot change the shell's current directory.",
+     "rubric": [
+      "1p: shell = system program that reads and executes commands, interactive or batch (scripts)",
+      "1p: built-in = executed inside the shell process itself",
+      "1p: external = program on disk, found via PATH, run as a child process",
+      "1p: correct examples (two of each)"
+     ],
+     "refs": [
+      "c2 s10",
+      "c3 s10",
+      "c3 s11"
+     ]
+    },
+    {
+     "id": "1b",
+     "points": 3,
+     "q": "What do the following command lines print? Explain your answer.",
+     "code": "$ x=5; (x=7; echo $x); echo $x\n$ false | true; echo $?",
+     "answer": "Output: `7`, then `5`, then `0`. The parentheses run `x=7; echo $x` in a subshell (a child copy of the shell): it prints 7, but the assignment is lost when the subshell exits, so the parent still has x=5. The exit status of a pipeline is the exit status of its last command: `true` succeeds, so `$?` is 0 even though `false` failed.",
+     "rubric": [
+      "1p: 7 then 5, because ( ) is a subshell whose variables do not come back",
+      "1p: prints 0",
+      "1p: the exit status of a pipeline is that of its last command"
+     ],
+     "refs": [
+      "c3 s7",
+      "c5 s11"
+     ]
+    },
+    {
+     "id": "1c",
+     "points": 3,
+     "q": "Which configuration files does bash read at login, which when a new terminal is opened, and which on logout? How can you apply changes to `~/.bashrc` without opening a new terminal?",
+     "answer": "At login: the system-wide /etc/profile, then the user's ~/.bash_profile, ~/.bash_login or ~/.profile. For each new (non-login) interactive shell / terminal: ~/.bashrc (the run-commands file). On exit (exit or Ctrl-d): ~/.bash_logout. Changes to ~/.bashrc are applied in the current shell with `source ~/.bashrc` or `. ~/.bashrc`, which runs the file in the current shell instead of a child.",
+     "rubric": [
+      "1p: login files: /etc/profile and ~/.bash_profile / ~/.profile",
+      "1p: ~/.bashrc for each terminal, ~/.bash_logout on exit",
+      "1p: source (or .) runs the file in the current shell"
+     ],
+     "refs": [
+      "c3 s6"
+     ]
+    },
+    {
+     "id": "1d",
+     "points": 3,
+     "q": "You started a long command in the foreground: `find / -name core > out 2>/dev/null`. Without restarting it, how do you move it to the background and later bring it back to the foreground? What happens technically when you press Ctrl-z?",
+     "answer": "Press Ctrl-z: the terminal sends the SIGTSTP signal to the foreground process, which is suspended (stopped) and the shell gives the prompt back. `jobs` shows it as job [1] Stopped. `bg %1` resumes it in the background (like having started it with &); `fg %1` brings it back to the foreground. Only foreground jobs have read/write access to the terminal.",
+     "rubric": [
+      "1p: Ctrl-z sends SIGTSTP and suspends the job",
+      "1p: bg %n resumes it in the background (jobs lists the number)",
+      "1p: fg %n brings it back to the foreground"
+     ],
+     "refs": [
+      "c3 s8",
+      "c4 s18"
+     ]
+    },
+    {
+     "id": "1e",
+     "points": 3,
+     "q": "What does the following command line print? Explain each word of the output.",
+     "code": "$ x=3; echo '$x' \"$x\" \\$x $((x*2))",
+     "answer": "Output: `$x 3 $x 6`. Inside single quotes every character is literal, so '$x' stays $x. Inside double quotes $ is still special, so \"$x\" expands to 3. A backslash escapes the next character, so \\$x prints $x literally. $((x*2)) is arithmetic expansion and gives 6.",
+     "rubric": [
+      "1p: '$x' -> $x (single quotes: everything literal) and \\$x -> $x (escaped)",
+      "1p: \"$x\" -> 3 (variables expand inside double quotes)",
+      "1p: $((x*2)) -> 6 (arithmetic expansion)"
+     ],
+     "refs": [
+      "c5 s8",
+      "c5 s9"
+     ]
+    }
+   ]
+  },
+  {
+   "n": 2,
+   "title": "Filters and text processing",
+   "points": 12,
+   "parts": [
+    {
+     "id": "2a",
+     "points": 3,
+     "q": "What is a filter? Define the notions line, separator (delimiter) and field, using a line of /etc/passwd as an example.",
+     "answer": "A filter is a program that reads text (usually stdin), transforms it and writes the result to stdout, so it can sit in the middle of a pipeline: cmd1 | filter | cmd2. A line is a string terminated by \\n. A separator/delimiter is the character that splits a line into pieces (':' in /etc/passwd). A field is one of those pieces, e.g. in `root:x:0:0:root:/root:/bin/bash` field 1 is the user name, field 3 the UID, field 7 the login shell.",
+     "rubric": [
+      "1p: filter = reads stdin, transforms, writes stdout, used in pipelines",
+      "1p: line and separator defined",
+      "1p: field defined with a correct /etc/passwd example"
+     ],
+     "refs": [
+      "c6 s3"
+     ]
+    },
+    {
+     "id": "2b",
+     "points": 3,
+     "q": "What does each command print? Explain.",
+     "code": "$ echo \"a:b:c:d\" | cut -d: -f2,4\n$ echo \"Paul Alex Alex Ann\" | sed 's/Alex/X/2'\n$ echo \"hello    world\" | tr -s ' '",
+     "answer": "1) `b:d` - cut with delimiter ':' keeps fields 2 and 4 and joins them with the same delimiter. 2) `Paul Alex X Ann` - the s command with the numeric flag 2 replaces only the second match of Alex on the line. 3) `hello world` - tr -s ' ' squeezes each run of repeated spaces into a single space.",
+     "rubric": [
+      "1p: b:d (fields 2 and 4, delimiter kept)",
+      "1p: Paul Alex X Ann (flag 2 = second occurrence only)",
+      "1p: hello world (-s squeezes repeats)"
+     ],
+     "refs": [
+      "c6 s4",
+      "c6 s21",
+      "c6 s18"
+     ]
+    },
+    {
+     "id": "2c",
+     "points": 3,
+     "q": "What does the following command print? Explain how awk processes the input.",
+     "code": "$ printf \"3 4\\n5 6\\n\" | awk '{s+=$1*$2} END{print s, NR}'",
+     "answer": "Output: `42 2`. awk applies the main block to every line: on line 1 s += 3*4 = 12, on line 2 s += 5*6, so s = 42. $1 and $2 are the first and second fields (split on whitespace, the default FS). The END block runs once after the last line; NR is the number of lines read so far, i.e. 2.",
+     "rubric": [
+      "1p: 42 - the main block runs once per line, $1/$2 are fields",
+      "1p: 2 - NR = number of records (lines) read",
+      "1p: END runs once, after all input"
+     ],
+     "refs": [
+      "c6 s26",
+      "c6 s27",
+      "c6 s28"
+     ]
+    },
+    {
+     "id": "2d",
+     "points": 3,
+     "q": "Write two different commands (one with `cut`, one with `awk`) that print, for every user in /etc/passwd, the user name and the login shell.",
+     "answer": "`cut -d: -f1,7 /etc/passwd` (prints name:shell). `awk -F: '{print $1, $7}' /etc/passwd` or `awk 'BEGIN{FS=\":\"} {print $1, $7}' /etc/passwd`. Fields: 1 = user name, 7 = login shell.",
+     "rubric": [
+      "1p: correct cut command (-d: -f1,7)",
+      "1.5p: correct awk command with FS=':' and $1, $7",
+      "0.5p: knows field 1 = name, field 7 = shell"
+     ],
+     "refs": [
+      "c6 s5",
+      "c6 s29"
+     ]
+    }
+   ]
+  },
+  {
+   "n": 3,
+   "title": "Data storage and file systems",
+   "points": 14,
+   "parts": [
+    {
+     "id": "3a",
+     "points": 4,
+     "q": "What is a file system? What is the role of VFS (Virtual Filesystem Switch)? What does mounting mean? Give an example command.",
+     "answer": "The file system is the OS component that manages files and directories: it structures data on the disk in a specific format and offers the user a uniform interface (files, directories, open/read/write/close). VFS lets the kernel integrate file systems of different formats (ext4, xfs, vfat, ntfs, nfs...) into the same directory tree. Mounting attaches a formatted device (or remote/pseudo FS) to a directory of the tree, the mountpoint, e.g. `mount -t ext4 /dev/sda1 /mnt`; `umount /mnt` detaches it.",
+     "rubric": [
+      "1p: file system = OS component that organizes data on disk and gives a uniform interface",
+      "1p: VFS = several formats in one directory hierarchy",
+      "1p: mount attaches a device at a mountpoint",
+      "1p: correct example (mount -t type device dir / umount)"
+     ],
+     "refs": [
+      "c9 s12",
+      "c2 s18"
+     ]
+    },
+    {
+     "id": "3b",
+     "points": 3,
+     "q": "What permissions do `f` and `d` get? Explain how umask works.",
+     "code": "$ umask 027; touch f; mkdir d; ls -ld f d",
+     "answer": "f: `-rw-r-----` (640); d: `drwxr-x---` (750). New files start from 666 (no execute bit) and new directories from 777; the bits set in the umask are turned off. 027 removes write for the group and everything for others: 666 & ~027 = 640, 777 & ~027 = 750.",
+     "rubric": [
+      "1p: f = rw-r----- (640)",
+      "1p: d = rwxr-x--- (750)",
+      "1p: umask bits are removed from 666 (files) / 777 (directories)"
+     ],
+     "refs": [
+      "c3 s16",
+      "c3 s15"
+     ]
+    },
+    {
+     "id": "3c",
+     "points": 4,
+     "q": "What problem do journaling (log-structured) file systems solve and how do they work? Give two examples.",
+     "answer": "Updating a file system needs many writes; a crash or power failure in the middle leaves its metadata inconsistent, and repairing it requires a full scan (fsck) before mounting, which can take very long on a big disk. A journaling FS writes each metadata update as a transaction into a special log/journal area; the transaction is committed once it is written there, and later applied asynchronously to the real structures and removed from the log. After a crash only the transactions left in the log are replayed. Result: fast recovery and no metadata inconsistencies. Examples: ext4, xfs, reiserfs.",
+     "rubric": [
+      "1p: problem: crash mid-update -> inconsistent metadata, long fsck",
+      "1p: updates recorded as transactions in a journal, committed when written there",
+      "1p: after a crash the log is replayed -> fast recovery",
+      "1p: examples (ext4, xfs, reiserfs)"
+     ],
+     "refs": [
+      "c9 s17",
+      "c9 s19"
+     ]
+    },
+    {
+     "id": "3d",
+     "points": 3,
+     "q": "What is a loop device? Write the sequence of commands that creates an ext4 file system inside an ordinary file and mounts it on /mnt.",
+     "answer": "A loop device (/dev/loop0, ...) is a pseudo-device that makes a regular file look like a block device, so it can be formatted and mounted (e.g. ISO images). Sequence: `dd if=/dev/zero of=fs.img bs=1K count=1M` (create a 1 GB file), `losetup --show -f fs.img` (attach the first free loop device, say /dev/loop0), `mkfs.ext4 /dev/loop0`, `mount /dev/loop0 /mnt`; to undo: `umount /dev/loop0; losetup -d /dev/loop0`.",
+     "rubric": [
+      "1p: loop device = regular file used as a block device",
+      "1p: dd + losetup",
+      "1p: mkfs.ext4 + mount (undo with umount, losetup -d)"
+     ],
+     "refs": [
+      "c9 s8",
+      "c9 s22"
+     ]
+    }
+   ]
+  },
+  {
+   "n": 4,
+   "title": "Process control",
+   "points": 14,
+   "parts": [
+    {
+     "id": "4a",
+     "points": 3,
+     "q": "What is a process and how does it differ from a program? What happens when the same program is started twice?",
+     "answer": "A program is a passive executable file on disk. A process is a program in execution: its image in memory (code, data, stack, heap) plus its execution state (CPU registers, program counter, variable values), identified by a PID. Starting the same program twice creates two different processes with different PIDs and separate memory/state.",
+     "rubric": [
+      "1p: program = file on disk (passive)",
+      "1p: process = memory image + execution state, has a PID",
+      "1p: two runs = two distinct processes with different PIDs"
+     ],
+     "refs": [
+      "c4 s7"
+     ]
+    },
+    {
+     "id": "4b",
+     "points": 4,
+     "q": "What is a Unix signal? Give three ways in which a signal can be generated and the three ways a process can react to a signal. Which signals cannot be caught?",
+     "answer": "A signal is an asynchronous notification sent to a process about an event (the software equivalent of an exception), sent by another process or by the kernel. Sources: the kill() system call / kill command (`kill -TERM pid`), the keyboard (Ctrl-c = SIGINT, Ctrl-z = SIGTSTP), kernel events (SIGCHLD when a child ends, SIGFPE division by zero, SIGSEGV illegal memory access). Reactions: ignore it, default action (usually termination), or catch it with a handler function. SIGKILL and SIGSTOP cannot be caught or ignored.",
+     "rubric": [
+      "1p: definition: asynchronous notification of an event",
+      "1p: three sources (kill, keyboard, kernel/HW events)",
+      "1p: ignore / terminate (default) / catch with a handler",
+      "1p: SIGKILL and SIGSTOP cannot be caught"
+     ],
+     "refs": [
+      "c4 s15",
+      "c4 s16"
+     ]
+    },
+    {
+     "id": "4c",
+     "points": 4,
+     "q": "Why do processes cooperate? What are the two inter-process communication (IPC) models and how do they differ?",
+     "answer": "Reasons: information sharing, computation speedup, modularity, convenience. Shared memory: the processes share a memory region and communicate by reading/writing it directly; fast, but they must synchronize access themselves. Message passing: no shared variables; processes exchange messages with send(message)/receive(message), the OS (kernel) carries them; easier to synchronize and works across machines, but each message costs a system call.",
+     "rubric": [
+      "1p: reasons for cooperation (at least 3)",
+      "1.5p: shared memory explained",
+      "1.5p: message passing explained (send/receive, no shared variables)"
+     ],
+     "refs": [
+      "c4 s9",
+      "c4 s10",
+      "c4 s11"
+     ]
+    },
+    {
+     "id": "4d",
+     "points": 3,
+     "q": "What is the difference between an anonymous pipe (`|`) and a named pipe (FIFO)? Show how two unrelated processes communicate through a FIFO from the shell.",
+     "answer": "An anonymous pipe has no name, links related processes (created by the same shell), is unidirectional, and the processes implicitly know each other. A FIFO is a special file with a name on disk (created with `mkfifo` or `mknod name p`), so unrelated processes that do not know each other can use it like a file with FIFO order (indirect communication). Example: `mkfifo myfifo; cat < myfifo &` (reader waits), then `echo hello > myfifo`.",
+     "rubric": [
+      "1p: anonymous pipe: no name, related processes, unidirectional",
+      "1p: FIFO: named special file, unrelated processes, indirect",
+      "1p: correct example with mkfifo and a reader + writer"
+     ],
+     "refs": [
+      "c4 s14",
+      "c3 s12"
+     ]
+    }
+   ]
+  },
+  {
+   "n": 5,
+   "title": "Compiling, linking and debugging programs",
+   "points": 14,
+   "parts": [
+    {
+     "id": "5a",
+     "points": 3,
+     "q": "What does `cc -c hello.c` produce, compared with `cc hello.c`? What is the difference between a static and a dynamic executable?",
+     "answer": "`cc -c hello.c` stops after compiling and produces the object file hello.o (machine code that is not yet linked, unresolved references). `cc hello.c` compiles and links, producing the executable a.out. A static executable contains all of its objects and library code; a dynamic executable contains only its own code and data plus stubs, and the libraries (.so) stay in separate files loaded when it runs.",
+     "rubric": [
+      "1p: -c gives the object file, no linking",
+      "1p: without -c: compile + link into a.out",
+      "1p: static = libraries copied in; dynamic = stubs, libraries loaded separately"
+     ],
+     "refs": [
+      "c10 s3",
+      "c10 s8",
+      "c10 s9"
+     ]
+    },
+    {
+     "id": "5b",
+     "points": 3,
+     "q": "Dynamic dependencies can be resolved at load time or at run time. Explain the difference.",
+     "answer": "Load time: when the executable is loaded, before it starts, all the libraries it needs are found and loaded; if one is missing the program is removed from memory and never starts. Run time (on demand): only the libraries needed to start are loaded; when a library function is first needed during execution the program is paused, the library is found and loaded, and execution resumes; if it cannot be found the program is aborted at that moment.",
+     "rubric": [
+      "1.5p: load time - all libraries before execution, missing -> does not start",
+      "1.5p: run time - loaded on first use, program paused and resumed, abort if missing"
+     ],
+     "refs": [
+      "c10 s4",
+      "c10 s5"
+     ]
+    },
+    {
+     "id": "5c",
+     "points": 4,
+     "q": "The directory contains main.c, util.c and the Makefile below. Which commands does make print for each call? Explain.",
+     "code": "OBJS=main.o util.o\nprog: $(OBJS)\n\tcc -o $@ $^\n.c.o:\n\tcc -c -o $@ $<\n\n$ make\n$ make\n$ touch util.c; make",
+     "answer": "1st `make`: `cc -c -o main.o main.c`, `cc -c -o util.o util.c`, `cc -o prog main.o util.o` (the first target, prog, is built; its dependencies are made first with the .c.o suffix rule). 2nd `make`: nothing is run, make says `'prog' is up to date` because every target is newer than its dependencies. After `touch util.c`: only `cc -c -o util.o util.c` and `cc -o prog main.o util.o`, since make compares modification times and only util.o is out of date; main.o is reused.",
+     "rubric": [
+      "1.5p: first call: two compilations then link (default = first target)",
+      "1p: second call: nothing to do, up to date",
+      "1.5p: after touch: only util.o recompiled + relink, because of timestamps"
+     ],
+     "refs": [
+      "c10 s19",
+      "c10 s21",
+      "c10 s22"
+     ]
+    },
+    {
+     "id": "5d",
+     "points": 4,
+     "q": "Write the commands that build hello.c into a dynamic library and link main.c against it. Why might `./main` then fail, and how do you fix it?",
+     "answer": "`gcc -c -fpic hello.c` (position-independent object), `gcc -shared -o libhello.so hello.o`, `gcc -o main main.c -L. -lhello`. `./main` can fail with an error that libhello.so cannot be found, because the dynamic loader searches only the system directories (/lib, /usr/lib, the ldconfig cache), not the current directory; `ldd main` shows `libhello.so => not found`. Fixes: `LD_LIBRARY_PATH=. ./main` (or export LD_LIBRARY_PATH=.), or copy the library into /usr/local/lib and run ldconfig.",
+     "rubric": [
+      "1p: -fpic object + gcc -shared -o libhello.so",
+      "1p: link with -L. -lhello",
+      "1p: failure: loader cannot find the .so (ldd shows not found)",
+      "1p: fix: LD_LIBRARY_PATH or system directory + ldconfig"
+     ],
+     "refs": [
+      "c10 s12",
+      "c10 s13",
+      "c10 s10"
+     ]
+    }
+   ]
+  }
+ ]
+}

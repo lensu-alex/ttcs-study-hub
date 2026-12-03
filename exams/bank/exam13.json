@@ -1,0 +1,372 @@
+{
+ "id": "exam13",
+ "title": "Practice exam 13",
+ "focus": "Command lists and quoting, C memory layout, signals, gdb and Makefile variables, clocks and syslog, links",
+ "minutes": 80,
+ "total": 70,
+ "subjects": [
+  {
+   "n": 1,
+   "title": "The command interpreter (shell)",
+   "points": 16,
+   "parts": [
+    {
+     "id": "1a",
+     "points": 4,
+     "q": "What is the general structure of bash commands (pipelines and command lists)? Explain the operators `|`, `|&`, `;`, `&&`, `||`. Then say what the command line below prints and what its exit status is.",
+     "code": "$ true && false || echo X; echo $?",
+     "answer": "A pipeline `cmd1 | cmd2 | ...` runs the commands in parallel, the stdout of each feeding the stdin of the next; `|&` is the same but also sends stderr (equivalent to `2>&1 |`). A command list runs pipelines one after another: `;` unconditionally (sequential), `&&` runs the next only if the previous succeeded (exit status 0), `||` only if it failed. The example prints `X`, then `0`: true succeeds, so false runs; false fails, so `echo X` runs and succeeds, therefore $? is 0.",
+     "rubric": [
+      "1p: pipeline = parallel, stdout -> stdin; |& adds stderr",
+      "1p: ; sequential, && on success, || on failure",
+      "1p: prints X (false fails, so the || branch runs)",
+      "1p: exit status 0 (from echo)"
+     ],
+     "refs": [
+      "c3 s7",
+      "c5 s11",
+      "c5 s12"
+     ]
+    },
+    {
+     "id": "1b",
+     "points": 3,
+     "q": "What does each command print? Explain the difference.",
+     "code": "$ echo $(echo a; echo b)\n$ echo \"$(echo a; echo b)\"",
+     "answer": "First: `a b` on one line. Second: `a` and `b` on two lines. In both, $(...) captures the output `a\\nb`. Unquoted, the result undergoes word splitting: the newline is a separator, so echo gets two arguments and prints them separated by a space. Inside double quotes there is no word splitting, so echo gets a single argument that contains the newline.",
+     "rubric": [
+      "1p: first prints a b",
+      "1p: second prints a and b on separate lines",
+      "1p: explanation: word splitting of unquoted substitution vs quoted"
+     ],
+     "refs": [
+      "c5 s8",
+      "c5 s9"
+     ]
+    },
+    {
+     "id": "1c",
+     "points": 3,
+     "q": "Every process has a real UID and an effective UID. What is the difference? What is a set-UID program? Explain with the example of `passwd`.",
+     "answer": "The real UID/GID is the true identity of the user who started the process (from /etc/passwd). The effective UID/GID is the one the kernel checks for access rights. Normally they are equal. If the set-UID bit is set on an executable, then while it runs the effective UID becomes the UID of the file's owner. /usr/bin/passwd is owned by root and set-UID, so a normal user running it gets effective UID 0 and can write /etc/shadow to change their own password.",
+     "rubric": [
+      "1p: real vs effective UID",
+      "1p: set-UID: effective UID = owner of the program file during execution",
+      "1p: passwd example (root-owned, writes /etc/shadow)"
+     ],
+     "refs": [
+      "c3 s14"
+     ]
+    },
+    {
+     "id": "1d",
+     "points": 3,
+     "q": "You typed `cat /etc/pasword` (typo). Give the quickest way to rerun it corrected using bash history. Also explain `!n`, `!-2` and `!gcc`.",
+     "answer": "`^pasword^passwd` repeats the previous command replacing the first string with the second. `!n` reruns command number n from the history; `!-2` reruns the command two before the current one; `!gcc` reruns the most recent command starting with gcc. History is kept in ~/.bash_history; Ctrl-r searches it interactively.",
+     "rubric": [
+      "1p: ^pasword^passwd",
+      "1p: !n and !-2",
+      "1p: !gcc (most recent starting with the string)"
+     ],
+     "refs": [
+      "c3 s9"
+     ]
+    },
+    {
+     "id": "1e",
+     "points": 3,
+     "q": "What does the following print? How would you write the same loop with `while`?",
+     "code": "$ i=1; until [ $i -gt 3 ]; do echo -n \"$i \"; i=$((i+1)); done",
+     "answer": "Output: `1 2 3 ` (on one line, -n suppresses the newline). until runs the body as long as the test command FAILS; it stops when $i -gt 3 becomes true, i.e. at i=4. With while (runs as long as the condition succeeds): `i=1; while [ $i -le 3 ]; do echo -n \"$i \"; i=$((i+1)); done`.",
+     "rubric": [
+      "1p: prints 1 2 3",
+      "1p: until loops while the test is false",
+      "1p: correct while version (condition negated: -le 3)"
+     ],
+     "refs": [
+      "c5 s26",
+      "c5 s28"
+     ]
+    }
+   ]
+  },
+  {
+   "n": 2,
+   "title": "Process control",
+   "points": 14,
+   "parts": [
+    {
+     "id": "2a",
+     "points": 5,
+     "q": "For the C program below, say in which section of the process image each item is placed: `counter`, `limit`, `calls`, `i`, `buf` (the pointer), the 100 bytes it points to, the code of `main`, the arguments and environment. Draw (describe) the memory layout from low to high addresses.",
+     "code": "int counter;\nint limit = 10;\nint main(int argc, char *argv[]) {\n    static int calls = 5;\n    int i;\n    char *buf = malloc(100);\n    ...\n}",
+     "answer": "counter (global, not initialized) -> uninitialized data (bss); limit (global, initialized) -> initialized data; calls (static local, initialized to 5) -> initialized data, not the stack; i and buf (local variables) -> stack; the 100 bytes from malloc -> heap; the code of main -> text section. Layout from low to high: text, initialized data, uninitialized data (bss), heap (grows up to the program break), ... free space ..., stack (grows down), and at the top argv and environment variables.",
+     "rubric": [
+      "1p: counter -> bss, limit -> initialized data",
+      "1p: calls -> data (static, not stack)",
+      "1p: i, buf -> stack; malloc'd bytes -> heap",
+      "1p: main -> text; argv/env above the stack",
+      "1p: correct order of the layout, heap up / stack down"
+     ],
+     "refs": [
+      "c4 s7",
+      "c4 s8"
+     ]
+    },
+    {
+     "id": "2b",
+     "points": 3,
+     "q": "What does the following print? Explain what `trap` does here.",
+     "code": "$ trap 'echo caught' INT; kill -INT $$; echo after",
+     "answer": "Output: `caught`, then `after`. `trap 'echo caught' INT` installs a handler for SIGINT in the current shell. `kill -INT $$` sends SIGINT to the shell itself ($$ is its own PID). Because the signal is caught, the handler runs instead of the default action (termination), and execution continues with `echo after`.",
+     "rubric": [
+      "1p: prints caught then after",
+      "1p: trap installs a handler (catches the signal)",
+      "1p: $$ = own PID; caught signal does not kill the shell"
+     ],
+     "refs": [
+      "c4 s16",
+      "c4 s18",
+      "c5 s16"
+     ]
+    },
+    {
+     "id": "2c",
+     "points": 3,
+     "q": "What happens when you press Ctrl-c, Ctrl-z, and when you run `kill -9 <pid>` on a running program? Give the signal name and number for each. Which of them can the program catch?",
+     "answer": "Ctrl-c sends SIGINT (2), which by default terminates the process; a program can catch it with a handler. Ctrl-z sends SIGTSTP (20 on Linux x86), which suspends the process; it can be resumed with fg/bg; it can be caught. kill -9 sends SIGKILL (9), which always terminates the process; it cannot be caught or ignored (neither can SIGSTOP).",
+     "rubric": [
+      "1p: Ctrl-c = SIGINT 2, terminates, catchable",
+      "1p: Ctrl-z = SIGTSTP 20, suspends, resume with fg/bg",
+      "1p: -9 = SIGKILL, cannot be caught"
+     ],
+     "refs": [
+      "c4 s16",
+      "c4 s17",
+      "c4 s18"
+     ]
+    },
+    {
+     "id": "2d",
+     "points": 3,
+     "q": "In message passing systems, what is the difference between direct and indirect communication? Give the communication primitives for each.",
+     "answer": "Direct: processes name each other explicitly: send(P, message) sends to process P, receive(Q, message) receives from process Q. Indirect: messages go through mailboxes (ports) with a unique ID; processes can communicate only if they share a mailbox: create the mailbox, send(A, message), receive(A, message), delete the mailbox.",
+     "rubric": [
+      "1.5p: direct with send(P,m) / receive(Q,m)",
+      "1.5p: indirect via mailboxes/ports with send(A,m) / receive(A,m)"
+     ],
+     "refs": [
+      "c4 s12"
+     ]
+    }
+   ]
+  },
+  {
+   "n": 3,
+   "title": "Compiling, linking and debugging programs",
+   "points": 14,
+   "parts": [
+    {
+     "id": "3a",
+     "points": 3,
+     "q": "What is an object file and how is it different from an executable? How do you obtain one, and how is it used afterwards?",
+     "answer": "An object file (.o) is the binary result of compiling one source file: machine code and data, but with unresolved references to functions/variables defined elsewhere, and it cannot be run. It is obtained with `cc -c hello.c` (compile only, no linking). The linker then combines one or more object files with libraries to produce the executable, which has all references resolved and can be loaded and run. Objects can also be archived into static libraries (ar).",
+     "rubric": [
+      "1p: object = compiled machine code with unresolved references, not runnable",
+      "1p: obtained with cc -c",
+      "1p: used by the linker (with libraries) to make the executable"
+     ],
+     "refs": [
+      "c10 s3",
+      "c10 s9"
+     ]
+    },
+    {
+     "id": "3b",
+     "points": 4,
+     "q": "How does a gdb debugging session work? What condition must the program meet before it can be debugged? Explain breakpoint, watchpoint and backtrace.",
+     "answer": "The program must be compiled with debug information: `cc -g -O0 hello.c -o hello` (-O0 so the code matches the source). Session: `gdb hello`, `break main` (or file:line), `run`, then at each stop inspect with `print var`, step with `next`, `continue` to the next stop, `quit`. Breakpoint: a place (function, line, instruction) where execution stops. Watchpoint: stop when a condition is met, e.g. a variable or memory area changes. Backtrace: the chain of function calls that led to the current point.",
+     "rubric": [
+      "1p: compile with -g (and -O0)",
+      "1p: typical command sequence break/run/next/print/continue",
+      "1p: breakpoint vs watchpoint",
+      "1p: backtrace = chain of calls"
+     ],
+     "refs": [
+      "c10 s14",
+      "c10 s15",
+      "c10 s16",
+      "c10 s17"
+     ]
+    },
+    {
+     "id": "3c",
+     "points": 4,
+     "q": "In the Makefile below, what do `$(OBJS)`, `$@`, `$^` and `$<` expand to? Which commands does `make` run in a clean directory?",
+     "code": "PROG=hello\nSRCS=hello.c util.c\nOBJS=$(SRCS:.c=.o)\nCC=cc\nCFLAGS=-g -O0\nall: $(PROG)\n$(PROG): $(OBJS)\n\t$(CC) -o $@ $^ $(CFLAGS)\n.c.o:\n\t$(CC) -c -o $@ $< $(CFLAGS)",
+     "answer": "OBJS = $(SRCS:.c=.o) = `hello.o util.o`. In the rule for hello: $@ = hello (the target), $^ = hello.o util.o (all dependencies). In the .c.o suffix rule $< is the first dependency, the .c file, and $@ the .o. `make` builds the first target, all -> hello: `cc -c -o hello.o hello.c -g -O0`, `cc -c -o util.o util.c -g -O0`, `cc -o hello hello.o util.o -g -O0`.",
+     "rubric": [
+      "1p: OBJS = hello.o util.o (substitution)",
+      "1p: $@ target, $^ all dependencies, $< first dependency",
+      "2p: the three commands in order (two compilations, then the link)"
+     ],
+     "refs": [
+      "c10 s21",
+      "c10 s22"
+     ]
+    },
+    {
+     "id": "3d",
+     "points": 3,
+     "q": "What does the option `-lm` mean in `cc hello.c -lm`? Where does the compiler look for the library, and how can you add your own directories?",
+     "answer": "-lname links with the library libname: libm.a (static) or libm.so (dynamic), the math library. The compiler searches a list of standard directories (maintained with ldconfig, e.g. /lib, /usr/lib). Your own directories are added with -L<dir> at link time (e.g. -L.) and, for dynamic libraries at run time, with the LD_LIBRARY_PATH environment variable.",
+     "rubric": [
+      "1p: -lm = libm.a / libm.so",
+      "1p: standard directories / ldconfig",
+      "1p: -L for linking, LD_LIBRARY_PATH at run time"
+     ],
+     "refs": [
+      "c10 s10",
+      "c10 s13"
+     ]
+    }
+   ]
+  },
+  {
+   "n": 4,
+   "title": "Time management",
+   "points": 12,
+   "parts": [
+    {
+     "id": "4a",
+     "points": 4,
+     "q": "How many clocks does a computer have and what is the difference between them? How do you copy the time from one to the other?",
+     "answer": "Two: the hardware clock (RTC/CMOS), battery-powered, keeps time even when the computer is off; and the system clock, a kernel software clock driven by the timer interrupt, which counts seconds since 1 January 1970 00:00:00 (UTC), exists only while the system runs and is the one programs use. At boot the system clock is initialized from the hardware clock. `hwclock --hctosys` sets the system clock from the hardware clock; `hwclock --systohc` the reverse. `date` shows/sets the system clock; hwclock --adjust compensates hardware drift (/etc/adjtime).",
+     "rubric": [
+      "1p: hardware clock (RTC), works when the machine is off",
+      "1p: system clock: kernel, timer interrupt, seconds since 1970",
+      "1p: system clock initialized from HW clock at boot",
+      "1p: hwclock --hctosys / --systohc"
+     ],
+     "refs": [
+      "c8 s19",
+      "c8 s20"
+     ]
+    },
+    {
+     "id": "4b",
+     "points": 3,
+     "q": "Write the crontab time specification (only the five time fields) for: (1) at 06:30 and at 18:30 every Monday and Thursday; (2) on the hour every two hours between midnight and 06:00 inclusive, every day. List the hours at which (2) runs.",
+     "answer": "(1) `30 6,18 * * 1,4`. (2) `0 0-6/2 * * *` - runs at 00:00, 02:00, 04:00 and 06:00. Fields: minute hour day-of-month month day-of-week.",
+     "rubric": [
+      "1.5p: 30 6,18 * * 1,4",
+      "1p: 0 0-6/2 * * *",
+      "0.5p: hours 0, 2, 4, 6"
+     ],
+     "refs": [
+      "c8 s14",
+      "c8 s15"
+     ]
+    },
+    {
+     "id": "4c",
+     "points": 2,
+     "q": "Write a `date` command that prints the current time in the form `2026-12-03 14:05`.",
+     "answer": "`date \"+%Y-%m-%d %H:%M\"` - formatting starts with +; %Y year, %m month, %d day, %H hour, %M minute. Quotes are needed because of the space.",
+     "rubric": [
+      "1p: + format with %Y-%m-%d",
+      "1p: %H:%M and quoting"
+     ],
+     "refs": [
+      "c8 s20"
+     ]
+    },
+    {
+     "id": "4d",
+     "points": 3,
+     "q": "How does a daemon write log messages, since it has no terminal? Explain level, facility and priority, and show how to log a message from the shell.",
+     "answer": "It uses the syslog() function (or the logger command), which sends messages to the syslogd/rsyslogd daemon (UDP port 514). Its configuration (syslog.conf) says where each message goes: a file in /var/log, the console, or another machine. Level = importance, 0-7 (emergency, alert, critical, error, warning, notice, info, debug; default LOG_NOTICE). Facility = type of program sending it (kern, auth, cron, mail, user...; default LOG_USER). Priority = facility.level combination. Example: `logger -p user.info \"backup finished\"`; follow with `tail -f /var/log/syslog`.",
+     "rubric": [
+      "1p: syslog()/logger -> syslogd, config decides destination",
+      "1p: level (0-7) and facility",
+      "1p: logger -p facility.level example"
+     ],
+     "refs": [
+      "c8 s5",
+      "c8 s6",
+      "c8 s7",
+      "c8 s8"
+     ]
+    }
+   ]
+  },
+  {
+   "n": 5,
+   "title": "Data storage and file systems",
+   "points": 14,
+   "parts": [
+    {
+     "id": "5a",
+     "points": 4,
+     "q": "What is a block device? How does data get between a block device and memory? How is a block device represented in Unix, and what do the major and minor numbers mean?",
+     "answer": "A device whose unit of transfer is a data block (disks, CD-ROM). Modern systems use DMA (Direct Memory Access): a dedicated controller moves data between RAM and the device without the CPU copying each byte (unlike programmed I/O). In Unix it is a block special file in /dev (e.g. /dev/sda1), created with mknod (`mknod /dev/sdc1 b 8 1`). The major number identifies the driver; the minor number identifies the unit of that type.",
+     "rubric": [
+      "1p: transfer unit = block",
+      "1p: DMA vs programmed I/O",
+      "1p: block special file in /dev, mknod",
+      "1p: major = driver, minor = unit"
+     ],
+     "refs": [
+      "c9 s7",
+      "c3 s12"
+     ]
+    },
+    {
+     "id": "5b",
+     "points": 4,
+     "q": "What do these commands print? What is the link count of `b` before and after `rm a`? Explain.",
+     "code": "$ echo hi > a; ln a b; ln -s a c\n$ rm a\n$ cat b\n$ cat c",
+     "answer": "Before rm, `b` has link count 2 (a and b are two names of the same inode). `rm a` removes only the name a; the inode stays because b still points to it, link count 1. `cat b` prints `hi`. c is a symbolic link that stores the name \"a\"; that name no longer exists, so `cat c` fails: `cat: c: No such file or directory` (exit status 1) - c is a dangling link. Data is freed only when the last hard link (and last open descriptor) is gone.",
+     "rubric": [
+      "1p: link count 2 then 1",
+      "1p: cat b prints hi (hard link = same inode)",
+      "1p: cat c fails: No such file or directory",
+      "1p: symlink stores a name, so it dangles"
+     ],
+     "refs": [
+      "c3 s17",
+      "c3 s18"
+     ]
+    },
+    {
+     "id": "5c",
+     "points": 3,
+     "q": "What is swap space and why is it needed? Which commands create, enable and disable it?",
+     "answer": "Swap is disk space (an unformatted partition or a file) used by virtual memory: pages of memory are moved out to disk, so programs can be larger than RAM and new processes can be created when RAM is full. `mkswap /dev/sda2` prepares it, `swapon /dev/sda2` enables it, `swapoff` disables it; `free -h` or /proc/swaps show usage.",
+     "rubric": [
+      "1p: definition: disk area for virtual memory",
+      "1p: why: programs larger than RAM / not enough RAM",
+      "1p: mkswap, swapon, swapoff"
+     ],
+     "refs": [
+      "c9 s9"
+     ]
+    },
+    {
+     "id": "5d",
+     "points": 3,
+     "q": "What is tmpfs? How does it differ from a RAM disk? Write a command that mounts a 1 GB tmpfs on /mnt.",
+     "answer": "tmpfs is a volatile file system kept in RAM: its contents are lost on umount, reboot or power failure. It is a real file system (files, directories) directly in memory, and it can use swap. A RAM disk is a virtual block device in RAM organized like a hard disk, on which you would still have to put a file system. `mount -t tmpfs ramfs /mnt -o size=1g` (no device; the name is arbitrary).",
+     "rubric": [
+      "1p: tmpfs = file system in RAM, volatile, can use swap",
+      "1p: RAM disk = block device that needs a file system",
+      "1p: correct mount command"
+     ],
+     "refs": [
+      "c9 s20"
+     ]
+    }
+   ]
+  }
+ ]
+}

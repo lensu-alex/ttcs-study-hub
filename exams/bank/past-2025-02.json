@@ -1,0 +1,229 @@
+{
+ "id": "past-2025-02",
+ "kind": "past",
+ "partial": true,
+ "date": "2025-02-21",
+ "title": "Retake exam, 21 February 2025",
+ "focus": "The real February 2025 retake, translated; only the first page was photographed (ends at 4b).",
+ "minutes": 75,
+ "total": 42,
+ "subjects": [
+  {
+   "n": 1,
+   "title": "Operating system services",
+   "points": 6,
+   "parts": [
+    {
+     "id": "1a",
+     "points": 4,
+     "q": "Give 4 examples of user-assistance services provided by the operating system and briefly explain what they do.",
+     "answer": "Any four: user interface - CLI, GUI, touchscreen or batch, lets the user give commands; program execution - load a program into memory, run it, end it normally or with an error indication; I/O operations - a running program can request access to files or devices; file-system manipulation - create, delete, read, write, search files and directories, list info, manage permissions; communication - processes exchange information on the same computer or over the network, via shared memory or message passing; error detection - detect errors in CPU, memory, devices or programs and take the right action; debugging facilities.",
+     "rubric": [
+      "1p: first service with explanation",
+      "1p: second service with explanation",
+      "1p: third service with explanation",
+      "1p: fourth service with explanation"
+     ],
+     "refs": [
+      "c1 s10",
+      "c1 s11"
+     ]
+    },
+    {
+     "id": "1b",
+     "points": 2,
+     "q": "Give 2 examples of operating system services that ensure the efficient operation of the computer system in the presence of shared resources.",
+     "answer": "Any two: resource allocation - distributes CPU cycles, main memory, file storage and I/O devices among concurrent users/programs; logging/accounting - records which users use how much of which resources; protection and security - all access to resources is controlled, concurrent processes must not interfere, users authenticate, devices protected from invalid access.",
+     "rubric": [
+      "1p: first service with explanation",
+      "1p: second service with explanation"
+     ],
+     "refs": [
+      "c1 s12"
+     ]
+    }
+   ]
+  },
+  {
+   "n": 2,
+   "title": "The command interpreter (shell)",
+   "points": 14,
+   "parts": [
+    {
+     "id": "2a",
+     "points": 2,
+     "q": "How can you put an environment variable into the execution environment of a single process launched as a command from bash, without putting that variable into the environment exported by the shell to every command it runs?",
+     "answer": "Write the assignment in front of the command, on the same line: `VAR=value command args`, e.g. `LD_LIBRARY_PATH=. ./main` or `LANG=C ls`. The variable is placed only in that command's environment; the shell itself does not keep or export it (unlike `export VAR=value`, which affects every later command). Alternatively `env VAR=value command`.",
+     "rubric": [
+      "1.5p: `VAR=value command` syntax on the same line",
+      "0.5p: explanation: only that process gets it, unlike export"
+     ],
+     "refs": [
+      "c10 s13",
+      "c3 s5"
+     ]
+    },
+    {
+     "id": "2b",
+     "points": 4,
+     "q": "What does the concept of job control in the shell mean? Explain how many categories of programs can be handled with job control and briefly explain how.",
+     "answer": "Job control is the shell's ability to manage the processes (jobs) it started: suspend them, resume them, move them between foreground and background, kill them. Two categories: foreground programs - have read/write access to the terminal, the shell waits for them; background programs - started with `cmd &`, the shell returns the prompt immediately. A foreground job can be suspended with Ctrl-Z (signal SIGTSTP) and then resumed with `fg %n` (foreground) or `bg %n` / `%n &` (background); `jobs` lists the jobs with their numbers, `kill %n` terminates job n.",
+     "rubric": [
+      "1p: definition: the shell manages its jobs (suspend, resume, move, kill)",
+      "1p: two categories: foreground (has the terminal) and background (&)",
+      "1p: Ctrl-Z / SIGTSTP suspends",
+      "1p: jobs, fg, bg, kill %n"
+     ],
+     "refs": [
+      "c3 s8",
+      "c4 s18"
+     ]
+    },
+    {
+     "id": "2c",
+     "points": 4,
+     "q": "What are the ways in which bash functions return values?",
+     "answer": "1) by changing global variables (functions share the script's variables); 2) with `return n` - the exit status (0-255) of the function, read by the caller in `$?`; 3) by printing the result on stdout, captured by the caller with command substitution, e.g. `v=$(f args)` or `v=`f args``; 4) (extreme case) `exit n` ends the whole script with that status.",
+     "rubric": [
+      "1p: modifying global variables",
+      "1p: return n, status read in $?",
+      "1.5p: printing on stdout + command substitution in the caller",
+      "0.5p: exit ends the script (or noting parameters cannot be modified)"
+     ],
+     "refs": [
+      "c5 s34",
+      "c5 s39"
+     ]
+    },
+    {
+     "id": "2d",
+     "points": 2,
+     "q": "What is the scope of a bash variable? Are there special variables among them?",
+     "answer": "Except for the positional parameters, bash variables have no limited scope: they are global to the script/shell instance, so a variable set inside a function is visible (and changed) outside it (unless declared `local`). Only the parameters $1, $2, ..., $#, $@ are per-function: inside a function they are the function's arguments. Variables are local to the shell unless exported to the environment of child processes. Special variables: $0, $1..$9, ${10}, $#, $*, $@, $?, $$, $! (and others like PATH, HOME in the environment).",
+     "rubric": [
+      "1p: global within the script, functions change them; positional parameters are the exception (per function)",
+      "1p: special variables listed ($?, $$, $#, $@, $*, $0, $!...)"
+     ],
+     "refs": [
+      "c5 s36",
+      "c5 s16",
+      "c5 s5"
+     ]
+    },
+    {
+     "id": "2e",
+     "points": 2,
+     "q": "What is the meaning of the following bash command and what does it print? What is the return value of the command?",
+     "code": "$ [ \"0\" -gt \"1\" ] || echo `[ \"0\" -gt \"1\" ]`",
+     "answer": "`[ \"0\" -gt \"1\" ]` is false (0 is not greater than 1), so test exits with status 1 and the `||` list runs the right side. The command substitution runs `[ \"0\" -gt \"1\" ]` again; test prints nothing, so the substitution is empty and `echo` prints just an empty line (a newline). The return value of the whole command is the status of the last command executed, echo, i.e. 0. The quotes change nothing: -gt compares the strings as integers.",
+     "rubric": [
+      "1p: test false so echo runs; prints an empty line (substitution empty)",
+      "1p: return value 0 (status of echo)"
+     ],
+     "refs": [
+      "c5 s22",
+      "c5 s23",
+      "c5 s11",
+      "c5 s10"
+     ]
+    }
+   ]
+  },
+  {
+   "n": 3,
+   "title": "Process control",
+   "points": 14,
+   "parts": [
+    {
+     "id": "3a",
+     "points": 6,
+     "q": "What does the image of a C process look like in memory? Explain with examples in which sections the different variables of a program are allocated.",
+     "answer": "From low to high addresses: text (the code, read-only), initialized data (globals/statics with an initial value, e.g. `int n = 5;` at file level or `static int k = 1;`), uninitialized data / bss (globals/statics without initializer, e.g. `int buf[100];`, set to 0), the heap growing up towards the program break (memory from malloc, e.g. `p = malloc(100)` - the 100 bytes are on the heap, the pointer p itself where p is declared), free space, the stack growing down (local variables, function parameters, return addresses, e.g. `int i;` inside main or a function), and at the top the command-line arguments and environment variables (argv, envp).",
+     "rubric": [
+      "1p: text section (code)",
+      "1p: initialized data with example",
+      "1p: uninitialized data (bss) with example",
+      "1p: heap with malloc example",
+      "1p: stack with local variable/parameter example",
+      "1p: layout/order incl. argv and environment at the top, growth directions"
+     ],
+     "refs": [
+      "c4 s7",
+      "c4 s8"
+     ]
+    },
+    {
+     "id": "3b",
+     "points": 4,
+     "q": "How many types of communication do you know in message-passing systems? What differentiates them?",
+     "answer": "Direct communication: processes name each other explicitly - `send(P, msg)` sends to process P, `receive(Q, msg)` receives from process Q; the link is tied to the pair of processes. Indirect communication: messages go through mailboxes (ports) with a unique ID - `send(A, msg)` / `receive(A, msg)`; processes communicate only if they share a mailbox, need not know each other, and the mailbox must be created/deleted. Unix example: an anonymous pipe between related processes vs a named FIFO used by unrelated processes.",
+     "rubric": [
+      "1p: two types: direct and indirect",
+      "1.5p: direct: explicit process names, send(P)/receive(Q)",
+      "1.5p: indirect: mailboxes/ports, shared mailbox, processes need not know each other"
+     ],
+     "refs": [
+      "c4 s12",
+      "c4 s14"
+     ]
+    },
+    {
+     "id": "3c",
+     "points": 4,
+     "q": "What are the main synchronization modes in message exchange and how do they work?",
+     "answer": "Message passing can be blocking (synchronous) or non-blocking (asynchronous). Blocking send: the sender waits until the message is received; blocking receive: the receiver waits until a message is available. Non-blocking send: the sender sends and continues; non-blocking receive: the receiver gets either a valid message or a null (empty) one and continues. Combinations are possible; if both send and receive are blocking, it is a rendez-vous.",
+     "rubric": [
+      "1p: blocking (synchronous) vs non-blocking (asynchronous)",
+      "1p: blocking send and blocking receive explained",
+      "1p: non-blocking send and receive (valid or null message)",
+      "1p: rendez-vous when both blocking"
+     ],
+     "refs": [
+      "c4 s13"
+     ]
+    }
+   ]
+  },
+  {
+   "n": 4,
+   "title": "Compiling, linking and debugging programs",
+   "points": 8,
+   "parts": [
+    {
+     "id": "4a",
+     "points": 4,
+     "q": "What is an object file? How is it obtained and how is it used?",
+     "answer": "An object file (.o) is the binary file obtained by compiling one source file into machine code; it is not executable yet because references to functions/variables from other files and libraries are unresolved. It is obtained with the -c option, e.g. `cc -c hello.c` produces hello.o (the compiler stops after producing the object). It is used by the linker, together with other objects and libraries, to produce the final executable (`cc -o prog main.o hello.o -lm`), or archived into a static library with `ar`.",
+     "rubric": [
+      "1.5p: binary machine code from one source file, not yet executable (unresolved references)",
+      "1p: obtained with cc/gcc -c",
+      "1.5p: used by the linker with other objects/libraries to make the executable (or put in a library)"
+     ],
+     "refs": [
+      "c10 s3",
+      "c10 s9"
+     ]
+    },
+    {
+     "id": "4b",
+     "points": 4,
+     "q": "How many types of libraries do you know and what is the difference between them?",
+     "note": "On the paper this subject is worth 10 points; the rest of it (likely part c) is not in the photo.",
+     "answer": "Two kinds. Static libraries (`libname.a`, archives of object files made with `ar`): the linker copies the needed code into the executable. Advantages: self-contained executable, no dependency problems at run time, slightly faster start. Disadvantages: bigger executables, code duplicated on disk and in memory, a library fix needs relinking every program. Dynamic / shared libraries (`libname.so`, built with `-fPIC` and `-shared`): the executable keeps only stubs; the library is loaded and linked at load time or at run time (on demand), found via the system paths/ldconfig or `LD_LIBRARY_PATH` (check with `ldd`). Advantages: small executables, one copy shared in memory by many processes, update the library without relinking. Disadvantages: the program fails to start (or aborts) if the library is missing or incompatible, small loading overhead.",
+     "rubric": [
+      "1p: two types: static (.a) and dynamic/shared (.so)",
+      "1.5p: static: code copied into the executable at link time",
+      "1.5p: dynamic: only stubs, library loaded at load/run time, shared, needs to be found (LD_LIBRARY_PATH/ldconfig)"
+     ],
+     "refs": [
+      "c10 s3",
+      "c10 s4",
+      "c10 s5",
+      "c10 s11",
+      "c10 s12"
+     ]
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,303 @@
+{
+ "id": "past-2025-01",
+ "kind": "past",
+ "date": "2025-01-23",
+ "title": "Exam, 23 January 2025",
+ "focus": "The real January 2025 paper, translated from Romanian.",
+ "minutes": 80,
+ "total": 60,
+ "subjects": [
+  {
+   "n": 1,
+   "title": "The command interpreter (shell)",
+   "points": 10,
+   "parts": [
+    {
+     "id": "1a",
+     "points": 5,
+     "q": "What is a command interpreter? List three usual functionalities of the command interpreter.",
+     "answer": "The command interpreter (shell, Command Line Interface) is a system program that reads commands from the user and executes them, interactively (prompt-response) or in batch mode (shell scripts); it runs internal (built-in) commands itself and launches external commands as programs loaded from disk. Usual functionalities (any three): providing a working environment for the user (environment variables, see `env`); file and directory handling commands; program execution control (job control, foreground/background); control and monitoring of input/output (redirection, pipes); system administration (as root); command history; scripting (variables, control structures). Examples: sh, bash, csh, ksh.",
+     "rubric": [
+      "2p: definition: system program that takes user commands and executes them (interactive or scripts)",
+      "1p: internal vs external commands mentioned",
+      "2p: three correct functionalities (about 0.66p each, rounded)"
+     ],
+     "refs": [
+      "c2 s10",
+      "c3 s3"
+     ]
+    },
+    {
+     "id": "1b",
+     "points": 5,
+     "q": "What is the structure of bash commands? What differentiates the main types of commands? Explain your answer.",
+     "answer": "Commands are combined into pipelines and command lists. Pipeline: `cmd1 | cmd2 | ... | cmdn` - the commands run in parallel (concurrently), stdout of each connected to stdin of the next (`|&` also sends stderr, like `2>&1 |`). Command lists: `cmd1; cmd2; ...` - sequential execution; `cmd1 && cmd2` - cmd2 runs only if cmd1 succeeded (exit status 0); `cmd1 || cmd2` - cmd2 runs only if cmd1 failed. So the difference is the way of execution: parallel (pipelines) vs sequential vs conditional, the latter based on the exit status kept in `$?` (0 = success). A simple command itself can also be internal (built-in, run by bash) or external (a program on disk).",
+     "rubric": [
+      "1p: pipelines with |, connecting stdout to stdin",
+      "1p: pipelines run in parallel",
+      "1p: lists with ; run sequentially",
+      "1.5p: && and || conditional on exit status (0 = success, $?)",
+      "0.5p: clear statement of what differentiates them"
+     ],
+     "refs": [
+      "c3 s7",
+      "c5 s11"
+     ]
+    }
+   ]
+  },
+  {
+   "n": 2,
+   "title": "Data storage and file systems",
+   "points": 10,
+   "parts": [
+    {
+     "id": "2a",
+     "points": 5,
+     "q": "What is the hierarchy of memory (storage) devices in a computer system? By which criteria is the hierarchy organized?",
+     "answer": "From fastest/smallest to slowest/largest: CPU registers, cache memory, main memory (DRAM, volatile), then secondary storage: non-volatile memory / SSD, hard disks (HDD), optical disks (CD/DVD), magnetic tapes. The hierarchy is organized by speed (access time), cost per byte and volatility (also capacity: the faster, the smaller and more expensive). Upper levels act as caches for lower levels (main memory is a cache for secondary storage); the top levels are volatile, the lower ones keep data without power.",
+     "rubric": [
+      "2p: correct ordered list of levels (registers, cache, main memory, SSD/NVM, HDD, optical/tape)",
+      "2p: criteria: speed, cost, volatility (capacity grows as speed and cost per byte drop)",
+      "1p: caching idea: a faster level caches the slower one below; volatile vs non-volatile boundary at main memory"
+     ],
+     "refs": [
+      "c9 s3",
+      "c9 s4",
+      "c9 s5",
+      "c9 s6"
+     ]
+    },
+    {
+     "id": "2b",
+     "points": 2,
+     "q": "Give two examples of Unix/Linux file types other than regular files and briefly explain what each one represents.",
+     "answer": "Any two of: directory (d) - a file holding the names of other files and info about them, written only by the kernel; character device (c) - special file for a character device such as a terminal or serial port; block device (b) - special file for a block device such as a disk; FIFO / named pipe (p) - named file used for inter-process communication with first-in-first-out access; socket (s) - endpoint for local (Unix) or network communication; symbolic link (l) - a file containing the path of another file.",
+     "rubric": [
+      "1p: first correct type with a correct explanation",
+      "1p: second correct type with a correct explanation"
+     ],
+     "refs": [
+      "c3 s12",
+      "c3 s13"
+     ]
+    },
+    {
+     "id": "2c",
+     "points": 3,
+     "q": "Give three examples of Unix/Linux file systems and briefly explain what services they provide.",
+     "answer": "Any three, with their service: ext4 (or xfs, reiserfs) - journaling file system for permanent storage on disk: records metadata updates as transactions in a log, so after a crash it recovers quickly and stays consistent without a full fsck; tmpfs - temporary file system kept in RAM (can use swap), fast, its content is lost at umount/reboot, used for temporary data; NFS (Network File System) - distributed file system: a server exports a directory and clients mount it remotely, based on Remote Procedure Calls; procfs (/proc) - pseudo file system, interface to kernel data structures, one directory per process plus system info (cpuinfo, meminfo, mounts); sysfs (/sys) - exports kernel info about devices, modules, file systems; a loop-device file system - a file system kept inside a regular file (e.g. ISO images mounted with -o loop); vfat/ntfs - foreign formats integrated through the VFS (Virtual Filesystem Switch).",
+     "rubric": [
+      "1p: first file system with the service it provides",
+      "1p: second file system with its service",
+      "1p: third file system with its service"
+     ],
+     "refs": [
+      "c9 s16",
+      "c9 s19",
+      "c9 s20",
+      "c9 s23",
+      "c9 s24",
+      "c9 s26"
+     ]
+    }
+   ]
+  },
+  {
+   "n": 3,
+   "title": "Process control",
+   "points": 14,
+   "parts": [
+    {
+     "id": "3a",
+     "points": 4,
+     "q": "What is a process? What are the sections (parts) of a process?",
+     "answer": "A process is the abstraction of a program in execution: the image of the program in memory plus its execution state at a given moment (CPU registers, values of variables), identified by a PID. Parts: the text section (program code); the current state (program counter and CPU registers); the stack (temporary data: function parameters, return addresses, local variables); the data sections, initialized and uninitialized (bss) (global and static variables); the heap (memory allocated dynamically at run time, e.g. malloc). Above the stack: command-line arguments and environment variables.",
+     "rubric": [
+      "1.5p: definition: program in execution = memory image + execution state, has a PID",
+      "2.5p: the sections: text, stack, data (initialized/uninitialized), heap, registers/state (0.5p each)"
+     ],
+     "refs": [
+      "c4 s7",
+      "c4 s8"
+     ]
+    },
+    {
+     "id": "3b",
+     "points": 2,
+     "q": "What is a Unix signal?",
+     "answer": "An asynchronous notification sent to a process about the occurrence of an event - the software equivalent of an exception or interrupt. It is sent by another process (the kill system call / kill command), from the keyboard (Ctrl-C = SIGINT, Ctrl-Z = SIGTSTP) or by the kernel (e.g. SIGCHLD when a child ends, SIGFPE for division by zero, SIGSEGV for an illegal memory access).",
+     "rubric": [
+      "1p: asynchronous notification about an event (software interrupt)",
+      "1p: sources/examples (kill, keyboard, kernel)"
+     ],
+     "refs": [
+      "c4 s15"
+     ]
+    },
+    {
+     "id": "3c",
+     "points": 4,
+     "q": "How are Unix signals handled?",
+     "answer": "The reaction depends on the signal type and on what the program decided (its disposition): 1) the signal is ignored - typical for events with no major consequences; 2) the default action, usually terminating the process (the signal \"kills\" it), e.g. SIGTERM, SIGINT; 3) the signal is caught: the program installed a signal handler, a routine that runs when the signal arrives (e.g. a program catching SIGINT does not die on Ctrl-C). Not every signal can be caught or ignored: SIGKILL (9) and SIGSTOP always act (`kill -9 pid` always terminates).",
+     "rubric": [
+      "1p: ignore",
+      "1p: default action, typically termination",
+      "1p: catch with a handler routine",
+      "1p: SIGKILL/SIGSTOP cannot be caught or ignored"
+     ],
+     "refs": [
+      "c4 s16",
+      "c4 s18"
+     ]
+    },
+    {
+     "id": "3d",
+     "points": 4,
+     "q": "What is inter-process communication (IPC)? Which inter-process communication models do you know?",
+     "answer": "IPC means the mechanisms that let cooperating processes exchange data and synchronize (for information sharing, computation speed-up, modularity, convenience). Two models: shared memory - the processes share a memory region and communicate by reading/writing it, fast, but they must synchronize access themselves; message passing - processes share no variables and communicate with send(message)/receive(message) through the kernel or a network (e.g. pipes, FIFOs, sockets); messages of fixed or variable size, direct or indirect, blocking or non-blocking.",
+     "rubric": [
+      "1.5p: definition: exchange of data/synchronization between cooperating processes",
+      "1.25p: shared memory explained",
+      "1.25p: message passing explained (send/receive, examples)"
+     ],
+     "refs": [
+      "c4 s9",
+      "c4 s10",
+      "c4 s11"
+     ]
+    }
+   ]
+  },
+  {
+   "n": 4,
+   "title": "Computer networks",
+   "points": 6,
+   "parts": [
+    {
+     "id": "4a",
+     "points": 2,
+     "q": "What does the concept of a protocol stack mean and how does it work? Explain briefly.",
+     "answer": "Network communication is split into layers, each with its own protocols (OSI: physical, data link, network, transport, session, presentation, application; internet model: link, network/IP, transport/TCP-UDP, application). Each layer uses the services of the layer immediately below it: on sending, data goes down from the application protocol to the data link layer and is sent over the physical network; on reception it goes back up the stack in reverse order to the application.",
+     "rubric": [
+      "1p: layers, each using the services of the one below (OSI or internet model named)",
+      "1p: data goes down the stack on send and up on receive"
+     ],
+     "refs": [
+      "c11 s6",
+      "c11 s7"
+     ]
+    },
+    {
+     "id": "4b",
+     "points": 4,
+     "q": "What are the differences between TCP and UDP communication channels (sockets)?",
+     "answer": "TCP socket: a connection between two endpoints (IP address, port); guarantees correct, in-order delivery; lost/corrupted packets are retransmitted automatically; congestion control; byte-stream semantics like a pipe, so you read bytes, not whole messages. UDP socket: no connection and no guarantees; messages (datagrams) can be lost, are not retransmitted and may arrive out of order; each read returns one whole datagram (message boundaries kept). UDP is lighter/faster (used e.g. by syslog on port 514, DNS).",
+     "rubric": [
+      "1p: TCP connection-oriented vs UDP connectionless",
+      "1p: TCP reliable, in order, retransmission vs UDP no guarantees",
+      "1.5p: byte stream (TCP) vs whole datagrams (UDP)",
+      "0.5p: consequence/example (speed, uses)"
+     ],
+     "refs": [
+      "c11 s13",
+      "c11 s14",
+      "c11 s9"
+     ]
+    }
+   ]
+  },
+  {
+   "n": 5,
+   "title": "System services",
+   "points": 10,
+   "parts": [
+    {
+     "id": "5a",
+     "points": 2,
+     "q": "What are system services?",
+     "answer": "System programs started when the operating system boots, technically processes started by init (systemd): either servers/daemons that run in the background and provide services directly (network, printing, logging, time, firewall), or programs that set up the execution environment for user programs. They usually run as long as the system is up (possibly restarted on errors), are configured per runlevel/target and support standard operations: start, stop, reload, status.",
+     "rubric": [
+      "1p: programs/daemons started at boot by init, running in the background while the system is up",
+      "1p: provide OS services (directly or via environment); configured per runlevel; start/stop/reload/status"
+     ],
+     "refs": [
+      "c7 s5",
+      "c7 s4"
+     ]
+    },
+    {
+     "id": "5b",
+     "points": 4,
+     "q": "How is a Unix System V service technically enabled, respectively disabled, in a given runlevel? The question is not about the `service` command, but about the way it works.",
+     "answer": "Each runlevel N has a directory /etc/rcN.d (rc0.d ... rc6.d, rcS.d) holding symbolic links to the service scripts in /etc/init.d. When the system enters runlevel N, init runs the scripts through these links in lexicographic order of the link names. A link whose name starts with S followed by two digits (e.g. S05rc.local) starts the service (script called with start) - the service is enabled; a link starting with K plus two digits (e.g. K01ssh) stops it (called with stop) - the service is disabled in that runlevel. So enabling/disabling = creating or renaming the link to S## or K##; the digits give the order. The default runlevel comes from /etc/inittab. Tools like update-rc.d/chkconfig just automate this.",
+     "rubric": [
+      "1p: /etc/rcN.d directory per runlevel",
+      "1p: symbolic links to scripts in /etc/init.d",
+      "1.5p: S## = start (enabled), K## = kill/stop (disabled)",
+      "0.5p: order given by lexicographic order/the two digits"
+     ],
+     "refs": [
+      "c7 s6",
+      "c7 s9",
+      "c2 s6"
+     ]
+    },
+    {
+     "id": "5c",
+     "points": 4,
+     "q": "What are the systemd targets in Linux? What does each one represent?",
+     "answer": "systemd uses targets instead of runlevels: target units group other units and act as synchronization points during boot; they have dependencies that systemd activates. Equivalents: poweroff.target - shut down (runlevel 0); rescue.target - single-user mode (1); multi-user.target - multi-user with networking, no GUI (3); graphical.target - multi-user + networking + graphical interface (5); reboot.target - reboot (6); default.target - symbolic link to one of the above, the target booted by default.",
+     "rubric": [
+      "0.5p: targets replace runlevels / group units with dependencies",
+      "3p: the five targets with meanings (poweroff, rescue, multi-user, graphical, reboot), about 0.6p each",
+      "0.5p: default.target as a link to the boot target"
+     ],
+     "refs": [
+      "c7 s13",
+      "c7 s15"
+     ]
+    }
+   ]
+  },
+  {
+   "n": 6,
+   "title": "Time management",
+   "points": 10,
+   "parts": [
+    {
+     "id": "6a",
+     "points": 4,
+     "q": "What does the crontab time specification look like for a periodic task that runs on the third day of each ten-day period (decade) of the month, every three months starting with January, at 3:33 PM? You do not need to give the whole crontab entry, only the time specification in crontab format.",
+     "answer": "`33 15 3,13,23 1-12/3 *` - fields: minute 33, hour 15 (3 PM in 24-hour format), day of month 3,13,23 (third day of each ten-day period), month 1-12/3 i.e. 1,4,7,10 (every 3 months starting January; `*/3` also gives 1,4,7,10), day of week * (any).",
+     "rubric": [
+      "1p: minute 33 and hour 15 (24-hour)",
+      "1p: days 3,13,23",
+      "1p: months 1-12/3 or 1,4,7,10 (or */3)",
+      "1p: correct field order with * for day of week"
+     ],
+     "refs": [
+      "c8 s14",
+      "c8 s15"
+     ]
+    },
+    {
+     "id": "6b",
+     "points": 6,
+     "q": "Consider the following two shell commands. The first `time` reports the execution times (15.76s, 0.097s, 0.164s), while the second reports (0.004s, 0.003s, 0.001s). What does each of the three times reported by each command represent? What is the difference in behaviour between the two commands with respect to the operating system services they request? How is this difference reflected in the times reported by the two commands?",
+     "code": "$ time wget -r -l 1 fmi.unibuc.ro\n$ time grep localhost /etc/hosts",
+     "answer": "The three times are: real - elapsed wall-clock time from start to end; user - CPU time spent executing in user space; sys - CPU time spent in the kernel (system calls) on behalf of the process. wget -r -l 1 downloads the site recursively (one level) over the network: it requests mostly network I/O services (sockets, DNS, TCP) and file writes, and most of the time it is blocked waiting for data from the network, not using the CPU. So real (15.76 s) is much larger than user + sys (about 0.26 s); sys > user because the work is mainly system calls (network and disk I/O). grep localhost /etc/hosts reads a tiny local file (likely in the page cache) and does a little CPU work, so it finishes almost immediately and real (0.004 s) is roughly user + sys (0.003 + 0.001): there is practically no waiting.",
+     "rubric": [
+      "1.5p: real = wall-clock elapsed; user = CPU in user space; sys = CPU in kernel",
+      "1.5p: wget is I/O-bound: network (and disk) system calls, waits for remote data",
+      "1.5p: hence real >> user + sys for wget; sys > user (kernel work)",
+      "1.5p: grep: tiny local file, little work, real ≈ user + sys, no waiting"
+     ],
+     "refs": [
+      "c8 s21"
+     ]
+    }
+   ]
+  }
+ ]
+}

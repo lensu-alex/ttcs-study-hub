@@ -40,3 +40,18 @@ Podcast episodes
   It renders every script that has no mp3 yet (about 2 minutes per episode) and rewrites data/podcast.js.
 
 In the slide viewer: E shows or hides the explanation, T the thumbnails, F is full screen.
+
+Practice exams (exams.html)
+  15 practice papers in the style of Olaru's written exam (70 points, 80 minutes) plus the
+  3 real past papers translated to English. Claude grades your answers on this laptop.
+  Start:   python3 exams/server.py --open      (then http://localhost:8765/exams.html)
+  Needs:   python3 and Claude Code (`claude`, logged in). No API key: grading runs
+           `claude -p` with your own subscription. Works the same on macOS and Linux.
+  Phone:   python3 exams/server.py --host 0.0.0.0, then open http://<laptop>:8765/exams.html
+           (e.g. the Tailscale name). Only do this on networks you trust.
+  Files:   exams/bank/*.json        questions, model answers and rubrics (in git)
+           exams/server.py          the page's API + the grading queue
+           exams/results/<exam>/    your attempts and grades (NOT in git, the repo is public;
+                                    copy them between laptops with `proj data pull` / `push`)
+  The GitHub Pages copy of exams.html only shows how to start the local server.
+  Grading fails? The answers stay saved; fix the problem and press Regrade on the result.

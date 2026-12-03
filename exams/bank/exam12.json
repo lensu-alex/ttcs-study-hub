@@ -1,0 +1,357 @@
+{
+ "id": "exam12",
+ "title": "Practice exam 12",
+ "focus": "OS services, environment variables, fstab/procfs, systemd units and Upstart, crontab and time, sockets",
+ "minutes": 80,
+ "total": 70,
+ "subjects": [
+  {
+   "n": 1,
+   "title": "Operating system services",
+   "points": 8,
+   "parts": [
+    {
+     "id": "1a",
+     "points": 4,
+     "q": "What is an operating system? Distinguish between the kernel, system programs, application programs and middleware.",
+     "answer": "The OS is the program that acts as an intermediary between the user and the hardware: it runs user programs, makes the system convenient to use (abstractions such as files instead of disk blocks) and uses the hardware efficiently (resource allocator and control program). The kernel is the part that runs continuously on the computer. System programs ship with the OS but are not part of the kernel (shell, ls, ...). Application programs are any programs not associated with the OS (browsers, compilers, games). Middleware is a set of frameworks offering extra services to application developers (databases, multimedia, graphics), common in mobile OSes.",
+     "rubric": [
+      "1p: OS = intermediary user/hardware, convenience + efficiency",
+      "1p: kernel = always running",
+      "1p: system programs vs applications",
+      "1p: middleware = frameworks with services for developers"
+     ],
+     "refs": [
+      "c1 s7",
+      "c1 s8",
+      "c1 s9"
+     ]
+    },
+    {
+     "id": "1b",
+     "points": 4,
+     "q": "The services of an operating system fall into two groups. Name the groups and give two examples from each, explaining briefly what each service does.",
+     "answer": "1) Services that help the user: user interface (CLI, GUI, touchscreen, batch), program execution (load, run, end normally or with an error), I/O operations, file-system manipulation, communication (shared memory or message passing), error detection. 2) Services that keep the system efficient when resources are shared: resource allocation (CPU cycles, memory, storage, I/O among concurrent users/programs), accounting/logging (who uses what), protection and security (controlled access, user authentication).",
+     "rubric": [
+      "1p: group 1 named: user assistance",
+      "1p: two correct user-assistance services explained",
+      "1p: group 2 named: efficient operation with shared resources",
+      "1p: two correct efficiency services explained"
+     ],
+     "refs": [
+      "c1 s10",
+      "c1 s11",
+      "c1 s12"
+     ]
+    }
+   ]
+  },
+  {
+   "n": 2,
+   "title": "The command interpreter (shell)",
+   "points": 16,
+   "parts": [
+    {
+     "id": "2a",
+     "points": 3,
+     "q": "What do the following two commands print? Explain. Why are single quotes used in the first command?",
+     "code": "$ V=1 bash -c 'echo $V'\n$ echo \"[$V]\"",
+     "answer": "Output: `1`, then `[]`. Writing `V=1` before a command puts V into the environment of that one process only: the child bash sees V=1 and prints 1. The current shell never got the variable, so `$V` is empty and the second command prints []. The single quotes stop the current shell from expanding $V itself (it would expand to empty before bash -c runs); the child shell expands it.",
+     "rubric": [
+      "1p: prints 1 - VAR=value cmd sets the variable only in that command's environment",
+      "1p: prints [] - the current shell is unchanged",
+      "1p: single quotes delay the expansion to the child shell"
+     ],
+     "refs": [
+      "c3 s4",
+      "c5 s7"
+     ]
+    },
+    {
+     "id": "2b",
+     "points": 4,
+     "q": "What is the difference between a local shell variable and an environment variable? How do you turn one into the other? Is `?` an environment variable?",
+     "answer": "A local variable exists only in the current shell instance and is not passed to children. An environment variable is passed by the shell to every child process it starts and influences their behaviour (PATH, HOME, SHELL, LANG, LD_LIBRARY_PATH...). `export V` marks a variable as environment variable; env/printenv list them. Example: V=2; bash; echo $V -> empty; but V=2; export V; bash; echo $V -> 2. `?` (the exit status of the last command) is an internal shell variable, not an environment variable.",
+     "rubric": [
+      "1p: local = only current shell",
+      "1p: environment = inherited by child processes",
+      "1p: export (and env/printenv to see them)",
+      "1p: ? is not an environment variable"
+     ],
+     "refs": [
+      "c5 s5",
+      "c5 s6",
+      "c5 s7",
+      "c3 s7"
+     ]
+    },
+    {
+     "id": "2c",
+     "points": 3,
+     "q": "What does the following print? Besides `return`, give two other ways in which a bash function can hand a result to its caller.",
+     "code": "$ f(){ return 3; }; f; echo $?",
+     "answer": "It prints `3`: return sets the exit status of the function, which is read with $?. Other ways: write the result to stdout and capture it with command substitution (`r=$(f)` or backquotes); modify a global variable (variables have no scope except parameters); `exit` (ends the whole script with a status).",
+     "rubric": [
+      "1p: prints 3, return value is read via $?",
+      "1p: stdout + $(...) capture",
+      "1p: global variable (or exit)"
+     ],
+     "refs": [
+      "c5 s34",
+      "c5 s39"
+     ]
+    },
+    {
+     "id": "2d",
+     "points": 3,
+     "q": "What does the following print? Explain the difference between `$*` and `\"$@\"`.",
+     "code": "$ set -- \"a b\" c\n$ for x in $*; do echo \"[$x]\"; done\n$ for x in \"$@\"; do echo \"[$x]\"; done\n$ echo $#",
+     "answer": "Output: `[a]`, `[b]`, `[c]`, then `[a b]`, `[c]`, then `2`. `set --` sets the positional parameters to two arguments: \"a b\" and c. Unquoted $* expands to all arguments and then word splitting breaks \"a b\" into two words, so the loop runs 3 times. \"$@\" expands to each argument as a separate quoted word, keeping \"a b\" whole, so the loop runs twice. $# is the number of arguments: 2.",
+     "rubric": [
+      "1p: first loop [a] [b] [c] (word splitting)",
+      "1p: second loop [a b] [c] (\"$@\" keeps the arguments)",
+      "1p: $# = 2"
+     ],
+     "refs": [
+      "c5 s16"
+     ]
+    },
+    {
+     "id": "2e",
+     "points": 3,
+     "q": "What do the following print? Explain.",
+     "code": "$ echo $((7 / 2)) $((7 % 2)) $((10/3*3))\n$ x=1; echo $((x++)) $x",
+     "answer": "Line 1: `3 1 9` - bash arithmetic is integer only: 7/2 = 3, 7%2 = 1 (remainder), 10/3*3 = 3*3 = 9 (evaluated left to right, the division truncates). Line 2: `1 2` - x++ is post-increment: the expression's value is the old value 1, then x becomes 2, so the next $x is 2.",
+     "rubric": [
+      "1p: 3 1 (integer division and remainder)",
+      "1p: 9 (truncation before multiplication)",
+      "1p: 1 2 (post-increment returns old value, side effect on x)"
+     ],
+     "refs": [
+      "c5 s8"
+     ]
+    }
+   ]
+  },
+  {
+   "n": 3,
+   "title": "Data storage and file systems",
+   "points": 12,
+   "parts": [
+    {
+     "id": "3a",
+     "points": 4,
+     "q": "What is the hierarchy of storage devices in a computer? By which criteria is it organized? What is caching in this context?",
+     "answer": "From fast/small/expensive to slow/large/cheap: CPU registers, cache, main memory (DRAM), non-volatile memory / SSD, hard disks, optical disks, magnetic tapes. Criteria: speed (access time), cost per bit, capacity, volatility (registers, cache, RAM are volatile; disks are not). Caching copies data into a faster level so later accesses are faster; e.g. main memory acts as a cache for secondary storage. Only main memory is directly accessible to the processor among large storage.",
+     "rubric": [
+      "1.5p: levels in the right order",
+      "1.5p: criteria: speed, cost, capacity, volatility",
+      "1p: caching = copy into faster level (RAM caches the disk)"
+     ],
+     "refs": [
+      "c9 s3",
+      "c9 s5",
+      "c9 s6"
+     ]
+    },
+    {
+     "id": "3b",
+     "points": 4,
+     "q": "What is /etc/fstab used for? Describe the meaning of its six fields (not the syntax). Why are UUIDs or LABELs preferred over names like /dev/sda1?",
+     "answer": "It is the system-wide table of mount points read at boot (as if `mount -a` were run). Fields: 1 fs_spec = the device or remote FS to mount (e.g. /dev/sda7, host:/home, UUID=...); 2 fs_file = the mount point (none for swap); 3 fs_vfstype = FS type (ext4, nfs, proc, swap...); 4 fs_mntops = mount options (defaults, noauto, user...); 5 fs_freq = used by dump for backups (usually 0); 6 fs_passno = order of fsck checks at boot (1 for /, 2 for others, 0 = no check). Device names can change when disks are added or removed; UUIDs/labels identify the file system itself.",
+     "rubric": [
+      "1p: role: mount points mounted at boot (mount -a)",
+      "1p: fields 1-3: device/remote FS, mount point, FS type",
+      "1p: fields 4-6: mount options, dump, fsck order",
+      "1p: UUID/LABEL: device names can change"
+     ],
+     "refs": [
+      "c9 s13",
+      "c9 s14",
+      "c9 s15"
+     ]
+    },
+    {
+     "id": "3c",
+     "points": 4,
+     "q": "What are pseudo file systems? Describe procfs and sysfs and give four examples of information you can find in them.",
+     "answer": "Pseudo file systems have no disk behind them: they are interfaces to kernel data structures, shown as files. procfs (mounted on /proc) has one directory per process, /proc/[pid] (command line, cwd, environment, open file descriptors, memory, state used by ps) plus system-wide files: /proc/cpuinfo, /proc/meminfo (used by free), /proc/mounts, /proc/partitions, /proc/loadavg (uptime), /proc/filesystems, /proc/sys (kernel variables). sysfs (mounted on /sys) exports devices, modules and file systems: /sys/block, /sys/devices, /sys/module, /sys/kernel.",
+     "rubric": [
+      "1p: definition: interface to kernel data, not stored on disk",
+      "1p: procfs: /proc, per-process directories",
+      "1p: sysfs: /sys, devices/modules",
+      "1p: four correct examples"
+     ],
+     "refs": [
+      "c9 s24",
+      "c9 s25",
+      "c9 s26"
+     ]
+    }
+   ]
+  },
+  {
+   "n": 4,
+   "title": "System services",
+   "points": 12,
+   "parts": [
+    {
+     "id": "4a",
+     "points": 4,
+     "q": "What is a systemd unit? Name four types of units and say what each does. Which sections does a unit file contain?",
+     "answer": "A unit encapsulates an object relevant for booting and maintaining the system, described in a configuration file; it can be active or inactive (with intermediate states). Types: service units (start and control daemons), target units (group units, synchronization points during boot, replace runlevels), device units (expose devices, device-based activation), mount units (mount points), timer units (activate other units on timers), socket, path units etc. Sections: [Unit] (description, ordering such as After=), a type-specific section such as [Service] (how to start/stop/reload), [Install] (dependencies, e.g. WantedBy=).",
+     "rubric": [
+      "1p: unit definition",
+      "2p: four correct types (0.5p each)",
+      "1p: [Unit], [Service], [Install] sections"
+     ],
+     "refs": [
+      "c7 s13",
+      "c7 s16"
+     ]
+    },
+    {
+     "id": "4b",
+     "points": 4,
+     "q": "Explain the meaning of the lines below from ssh.service. What does `systemctl enable ssh.service` do with the [Install] section?",
+     "code": "[Unit]\nAfter=network.target\n[Service]\nExecStart=/usr/sbin/sshd -D $SSHD_OPTS\nExecReload=/bin/kill -HUP $MAINPID\nRestart=on-failure\n[Install]\nWantedBy=multi-user.target",
+     "answer": "After=network.target: start ssh only after the network target (ordering). ExecStart: the command that starts the daemon (sshd in the foreground with options from $SSHD_OPTS). ExecReload: send SIGHUP to the main process so it rereads its configuration. Restart=on-failure: systemd restarts the service automatically if it exits with an error. WantedBy=multi-user.target: when enabled, the service is pulled in by the multi-user target. `systemctl enable` creates a symbolic link to the unit in multi-user.target.wants/, so it starts at the next boot (disable removes it); start/stop act immediately.",
+     "rubric": [
+      "0.5p: After= ordering",
+      "0.5p: ExecStart",
+      "0.5p: ExecReload with HUP",
+      "0.5p: Restart=on-failure",
+      "1p: WantedBy=multi-user.target",
+      "1p: enable = link in the target's wants, start at boot (vs start = now)"
+     ],
+     "refs": [
+      "c7 s17",
+      "c7 s18"
+     ]
+    },
+    {
+     "id": "4c",
+     "points": 4,
+     "q": "How does Upstart work? What are jobs and events, and what does `respawn` mean? Give two differences from System V init.",
+     "answer": "Upstart is an event-driven init: services are jobs configured in /etc/init, started or stopped when certain events (messages) arrive, e.g. `start on runlevel [2345]`, `stop on runlevel [!2345]`. init emits standard events (startup, and starting/started/stopping/stopped as jobs change), and jobs that start emit new events that start other jobs, until all needed jobs run. respawn: the job is restarted automatically if it ends abnormally. Differences from SysV: event-driven instead of a fixed lexicographic order of S/K scripts per runlevel; config files watched with inotify; can also manage user sessions (user mode, PID > 1); controlled with initctl (start/stop/status/emit).",
+     "rubric": [
+      "1p: event-driven, jobs in /etc/init",
+      "1p: events: start on/stop on, standard events, chain of events",
+      "1p: respawn = automatic restart on abnormal exit",
+      "1p: two valid differences from System V"
+     ],
+     "refs": [
+      "c7 s10",
+      "c7 s11",
+      "c7 s12"
+     ]
+    }
+   ]
+  },
+  {
+   "n": 5,
+   "title": "Time management",
+   "points": 12,
+   "parts": [
+    {
+     "id": "5a",
+     "points": 4,
+     "q": "Write the crontab time specification (only the five time fields) for: (1) every 15 minutes between 09:00 and 17:59, Monday to Friday, only in June and December; (2) at 04:05 on the 1st and the 15th of every month.",
+     "answer": "(1) `*/15 9-17 * 6,12 1-5` - minute every 15 (0,15,30,45), hours 9 to 17, any day of month, months 6 and 12, days of week 1-5 (Mon-Fri). (2) `5 4 1,15 * *` - minute 5, hour 4, days 1 and 15, every month, any day of week. Field order: minute hour day-of-month month day-of-week.",
+     "rubric": [
+      "2p: */15 9-17 * 6,12 1-5",
+      "2p: 5 4 1,15 * *"
+     ],
+     "refs": [
+      "c8 s14",
+      "c8 s15"
+     ]
+    },
+    {
+     "id": "5b",
+     "points": 4,
+     "q": "How long does each command take and what times does it print? Explain.",
+     "code": "$ time -p (sleep 1; sleep 1)\n$ time -p (sleep 1 & sleep 2)",
+     "answer": "Both take about 2 seconds: real ≈ 2.0, user ≈ 0.00, sys ≈ 0.00. In the first, the subshell runs the two sleeps one after the other: 1 + 1 = 2 s. In the second, `sleep 1 &` runs in the background while `sleep 2` runs; the subshell ends when sleep 2 ends, so about 2 s (not 3). real is elapsed wall-clock time; user and sys are CPU time spent in user space and in the kernel; sleep only waits, so it uses almost no CPU.",
+     "rubric": [
+      "1p: first ≈ 2 s (sequential 1+1)",
+      "1p: second ≈ 2 s (the two sleeps overlap)",
+      "1p: meaning of real / user / sys",
+      "1p: user and sys ≈ 0 because sleep does not use the CPU"
+     ],
+     "refs": [
+      "c8 s21"
+     ]
+    },
+    {
+     "id": "5c",
+     "points": 4,
+     "q": "How do you schedule a command to run once at 3 pm tomorrow? How do you list and remove such scheduled jobs? How does `at` differ from `cron`?",
+     "answer": "`at 3pm tomorrow`, type the commands at the at> prompt and finish with Ctrl-d (EOT); the atd daemon runs them once at that time with /bin/sh. `atq` lists the pending jobs (queue a by default; queues are letters a-z, A-Z), `atrm <job>` deletes one. cron runs commands periodically according to a crontab table (checked every minute by crond); at runs a command only once, at a given time.",
+     "rubric": [
+      "1.5p: at 3pm tomorrow + commands + Ctrl-d",
+      "1.5p: atq and atrm",
+      "1p: at = one-off; cron = periodic"
+     ],
+     "refs": [
+      "c8 s17",
+      "c8 s18",
+      "c8 s9"
+     ]
+    }
+   ]
+  },
+  {
+   "n": 6,
+   "title": "Computer networks",
+   "points": 10,
+   "parts": [
+    {
+     "id": "6a",
+     "points": 3,
+     "q": "Compare the OSI model with the internet (TCP/IP) model. Give an example protocol for each layer of the internet model.",
+     "answer": "OSI has 7 layers: physical, data link, network, transport, session, presentation, application. The internet (DoD) model merges physical + data link into a single link layer and session + presentation + application into a single application layer: link, network (internet), transport, application. Examples: link - Ethernet, Wi-Fi; network - IP; transport - TCP, UDP, SCTP; application - HTTP, DNS, SMTP, SSH, FTP.",
+     "rubric": [
+      "1p: 7 OSI layers",
+      "1p: how the internet model merges them (4 layers)",
+      "1p: correct protocol examples"
+     ],
+     "refs": [
+      "c11 s6",
+      "c11 s7"
+     ]
+    },
+    {
+     "id": "6b",
+     "points": 4,
+     "q": "What is a socket? What is an endpoint? Explain the main differences between TCP and UDP sockets.",
+     "answer": "A socket is an OS abstraction for one end of a communication channel; an endpoint is the pair (IP address, port). A connection is defined by two endpoints and a protocol, e.g. <TCP,192.168.1.6:4444,193.226.51.6:80>. TCP: connection-oriented, guarantees correct, in-order delivery, retransmits lost packets, controls congestion, byte-stream semantics (you read bytes, not messages). UDP: no connection and no guarantees, datagrams can be lost, duplicated or arrive out of order, no retransmission, each read returns one whole datagram; faster and lighter.",
+     "rubric": [
+      "1p: socket and endpoint (IP + port)",
+      "1.5p: TCP properties (reliable, ordered, retransmission, byte stream)",
+      "1.5p: UDP properties (no guarantees, datagrams read whole)"
+     ],
+     "refs": [
+      "c11 s12",
+      "c11 s13",
+      "c11 s14"
+     ]
+    },
+    {
+     "id": "6c",
+     "points": 3,
+     "q": "What is DNS and why is it needed? How was name resolution done before DNS? Name two commands that query it.",
+     "answer": "The Domain Name System maps names (fmi.unibuc.ro) to IP addresses (193.226.51.6). Names are easier to remember and stay the same if the address changes. Before DNS each machine kept a local address book in /etc/hosts; now the address book is distributed over name servers, which copy their information from the root name servers. Commands: nslookup, dig, (whois for registration info).",
+     "rubric": [
+      "1p: name -> IP address mapping, why needed",
+      "1p: /etc/hosts before; name servers / root servers now",
+      "1p: nslookup / dig"
+     ],
+     "refs": [
+      "c11 s10"
+     ]
+    }
+   ]
+  }
+ ]
+}

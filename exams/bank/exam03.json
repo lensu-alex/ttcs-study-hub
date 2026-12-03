@@ -1,0 +1,390 @@
+{
+ "id": "exam03",
+ "title": "Practice exam 3",
+ "focus": "Six short subjects incl. networks and boot/system services; quoting, umask and && / || traps.",
+ "minutes": 80,
+ "total": 70,
+ "subjects": [
+  {
+   "n": 1,
+   "title": "The command interpreter (shell)",
+   "points": 16,
+   "parts": [
+    {
+     "id": "1a",
+     "points": 4,
+     "q": "What is the difference between internal (built-in) and external commands of the shell? Give two examples of each. Why must `cd` be an internal command?",
+     "answer": "Internal commands are executed directly by bash itself, without creating a new process (e.g. cd, alias, fg/bg, kill %n, exit, exec, export, read, `[`). External commands are programs stored on disk that the shell finds through PATH and runs as child processes (e.g. /bin/ls, /bin/pwd, /usr/bin/env, grep, find). `type cmd` tells which is which. cd must be built in because the current working directory is a property of each process: an external program would only change its own directory and then exit, leaving the shell's directory unchanged.",
+     "rubric": [
+      "1.5p: internal = executed by bash itself; external = program on disk run as a child process (found via PATH)",
+      "1p: two correct examples of each",
+      "1.5p: cd changes the shell's own working directory, a child process cannot do that"
+     ],
+     "refs": [
+      "c3 s10",
+      "c3 s11",
+      "c2 s10"
+     ]
+    },
+    {
+     "id": "1b",
+     "points": 3,
+     "q": "What permissions do `f` and `d` get? Explain.",
+     "code": "$ umask 027\n$ touch f; mkdir d\n$ ls -ld f d",
+     "answer": "`f`: `-rw-r-----` (640); `d`: `drwxr-x---` (750). New files are created with base permissions 666 (rw-rw-rw-, no execute) and new directories with 777; the bits set in the umask (027 = ----w-rwx) are turned off: 666 & ~027 = 640, 777 & ~027 = 750.",
+     "rubric": [
+      "1p: f → rw-r----- (640)",
+      "1p: d → rwxr-x--- (750)",
+      "1p: explanation: umask bits cleared from 666/777"
+     ],
+     "refs": [
+      "c3 s16",
+      "c3 s15"
+     ]
+    },
+    {
+     "id": "1c",
+     "points": 3,
+     "q": "What do the following commands display? Explain the role of each kind of quoting.",
+     "code": "$ x=3; echo '$x' \"$x\" \\$x $((x*2))\n$ echo 'a  b' \"a  b\" a  b",
+     "answer": "Line 1: `$x 3 $x 6`. Single quotes keep every character literal (no expansion); double quotes still expand `$` (variables), backquotes and `\\`; a backslash escapes the single next character; `$((x*2))` is arithmetic expansion.\nLine 2: `a  b a  b a b`. Inside quotes the two spaces are kept as part of one argument; unquoted, the shell splits the words on blanks, so echo receives `a` and `b` and separates them with one space.",
+     "rubric": [
+      "1p: line 1 output correct",
+      "1p: line 2 output correct",
+      "1p: single vs double quotes vs backslash + word splitting"
+     ],
+     "refs": [
+      "c5 s9",
+      "c5 s10",
+      "c5 s8"
+     ]
+    },
+    {
+     "id": "1d",
+     "points": 3,
+     "q": "What do the following command lines display and what is the exit status of each line? Explain.",
+     "code": "$ true && false || echo A && echo B\n$ false || false && echo X; echo $?",
+     "answer": "Line 1 prints `A` then `B`, status 0. `&&` and `||` have equal precedence and are evaluated left to right: `true && false` → false runs and fails (1); `|| echo A` runs because the previous result failed → prints A (0); `&& echo B` runs because echo A succeeded → prints B.\nLine 2 prints nothing, then `1`. `false || false` → 1; `&& echo X` is skipped because the result so far failed; the list's status is 1, which `echo $?` prints.",
+     "rubric": [
+      "1.5p: line 1 → A, B (status 0), left-to-right evaluation",
+      "1.5p: line 2 → only 1 is printed, X skipped"
+     ],
+     "refs": [
+      "c3 s7",
+      "c5 s11"
+     ]
+    },
+    {
+     "id": "1e",
+     "points": 3,
+     "q": "Explain what each of the following does when typed at a bash prompt: `!-2`, `!gcc`, `^tset^test`. Where does bash keep this information between sessions?",
+     "answer": "`!-2` re-executes the command typed two commands ago (current − 2). `!gcc` re-executes the most recent command starting with `gcc`. `^tset^test` repeats the previous command replacing the first occurrence of `tset` with `test` (fixing a typo). (`!n` runs command number n, `!?str?` the last one containing str, Ctrl-r searches interactively.) History is saved in `~/.bash_history`.",
+     "rubric": [
+      "0.5p: !-2",
+      "1p: !gcc",
+      "1p: ^tset^test",
+      "0.5p: ~/.bash_history"
+     ],
+     "refs": [
+      "c3 s9",
+      "c3 s6"
+     ]
+    }
+   ]
+  },
+  {
+   "n": 2,
+   "title": "Data storage and file systems",
+   "points": 14,
+   "parts": [
+    {
+     "id": "2a",
+     "points": 3,
+     "q": "Describe the structure of a hard disk drive (HDD). How do non-volatile memory (NVM) devices compare?",
+     "answer": "An HDD has rigid platters (metal or glass) coated with magnetic material, rotating around a spindle. Each surface is divided into concentric tracks, each track into sectors; the tracks at the same distance from the spindle on all platters form a cylinder. A disk controller handles the logical interaction between the device and the computer. NVM devices (SSD, flash) have no moving parts, are faster than HDDs and also non-volatile.",
+     "rubric": [
+      "1p: platters, spindle",
+      "1p: tracks, sectors, cylinders",
+      "0.5p: disk controller",
+      "0.5p: NVM: faster, no mechanics, non-volatile"
+     ],
+     "refs": [
+      "c9 s4",
+      "c9 s3"
+     ]
+    },
+    {
+     "id": "2b",
+     "points": 3,
+     "q": "How are block devices represented in Unix? What are the major and minor numbers? What is DMA (Direct Memory Access) and why is it used?",
+     "answer": "As block special files in /dev (e.g. /dev/sda1, /dev/cdrom), created with mknod (e.g. `mknod /dev/sdc1 b 8 1`); the transfer unit is the data block. The major number identifies the driver of the device; the minor number identifies the unit of that type (which disk/partition). DMA: data is transferred between RAM and the block device without the CPU copying it, using a specialised programmable chip, unlike programmed I/O where the CPU moves every word; the CPU is free for other work.",
+     "rubric": [
+      "1p: block special files in /dev, mknod, block = transfer unit",
+      "1p: major = driver, minor = unit number",
+      "1p: DMA: transfer without CPU mediation, vs programmed I/O"
+     ],
+     "refs": [
+      "c9 s7"
+     ]
+    },
+    {
+     "id": "2c",
+     "points": 4,
+     "q": "What problem do journaling (log-structured) file systems solve and how do they work? Give two examples.",
+     "answer": "Problem: an update of the FS needs many writes; a crash or power failure in the middle leaves the FS data structures inconsistent. Finding and repairing that needs an exhaustive check (fsck) before mounting again, which is very slow for large disks → long downtime.\nHow: each metadata update is recorded as a transaction written sequentially to a special area, the log/journal; the transaction is committed once it is in the log. Later, transactions are applied asynchronously to the FS structures and removed from the log. After a crash, the transactions still in the log are replayed. Result: fast recovery and no metadata inconsistencies. Examples: ext4, xfs, reiserfs.",
+     "rubric": [
+      "1p: problem: interrupted writes → inconsistency, slow fsck",
+      "2p: transactions in the journal, commit, asynchronous apply, replay after crash",
+      "1p: consequences + examples (ext4, xfs)"
+     ],
+     "refs": [
+      "c9 s17",
+      "c9 s19",
+      "c9 s18"
+     ]
+    },
+    {
+     "id": "2d",
+     "points": 4,
+     "q": "What is a loop device? Describe the commands needed to create an ext4 file system inside an ordinary file, use it, and release it.",
+     "answer": "A loop device is a pseudo-device that lets an ordinary file be used as a block device (e.g. mounting an ISO image without hardware: `mount -o loop -t iso9660 cdrom.iso /cdrom`). Usually /dev/loop0, /dev/loop1, ... managed with losetup.\nSteps: `dd if=/dev/zero of=~/ext4.img bs=1K count=1M` (create a 1 GB file of zeros); `losetup --show -f ~/ext4.img` (attach it to the first free loop device, say /dev/loop0); `mkfs.ext4 /dev/loop0` (format); `mount /dev/loop0 /mnt` (use it); then `umount /dev/loop0` and `losetup -d /dev/loop0` (detach).",
+     "rubric": [
+      "1p: definition: regular file used as a block device",
+      "2p: dd + losetup + mkfs.ext4 + mount in the right order",
+      "1p: umount + losetup -d"
+     ],
+     "refs": [
+      "c9 s8",
+      "c9 s21",
+      "c9 s22"
+     ]
+    }
+   ]
+  },
+  {
+   "n": 3,
+   "title": "Process control",
+   "points": 12,
+   "parts": [
+    {
+     "id": "3a",
+     "points": 4,
+     "q": "What are the parts (sections) of a process? What does each contain?",
+     "answer": "Text section: the program code. Current state: CPU registers, including the program counter. Stack: temporary data: function parameters, return addresses, local variables. Data sections (initialised and uninitialised): global variables. Heap: memory allocated dynamically at run time (malloc). Above the stack: command-line arguments and environment variables.",
+     "rubric": [
+      "1p: text = code",
+      "0.5p: registers / program counter",
+      "1p: stack: parameters, return addresses, locals",
+      "1p: data (init/uninit): globals",
+      "0.5p: heap: dynamic allocation"
+     ],
+     "refs": [
+      "c4 s7",
+      "c4 s8"
+     ]
+    },
+    {
+     "id": "3b",
+     "points": 2,
+     "q": "How are processes identified in Unix? What happens if you start the same program twice?",
+     "answer": "By a Process ID (PID), a number displayed for instance by `ps`. Starting the same program twice creates two different processes with different PIDs; each has its own memory image and execution state.",
+     "rubric": [
+      "1p: PID, shown by ps",
+      "1p: two processes, different PIDs"
+     ],
+     "refs": [
+      "c4 s7"
+     ]
+    },
+    {
+     "id": "3c",
+     "points": 3,
+     "q": "Why do processes cooperate, and which inter-process communication (IPC) models do you know?",
+     "answer": "Processes are independent or cooperating; cooperating processes can affect or be affected by others, e.g. by sharing data. Reasons: information sharing, computation speed-up, modularity, convenience. They need IPC mechanisms; the two models are shared memory and message passing (send/receive).",
+     "rubric": [
+      "1.5p: reasons for cooperation",
+      "1.5p: shared memory and message passing"
+     ],
+     "refs": [
+      "c4 s9",
+      "c4 s10"
+     ]
+    },
+    {
+     "id": "3d",
+     "points": 3,
+     "q": "After `sleep 300 &` the shell prints `[1] 4242`. Which signal does `kill 4242` send, what is the difference compared to `kill -KILL 4242`, and what does `kill -l 15` print?",
+     "answer": "`kill 4242` sends SIGTERM (number 15), the default: a polite termination request that the process may catch or ignore. `kill -KILL 4242` (same as `kill -9`) sends SIGKILL, which cannot be caught or ignored: it always terminates the process. `kill -l 15` maps the number to the name and prints `TERM`.",
+     "rubric": [
+      "1p: default SIGTERM (15), can be caught",
+      "1p: SIGKILL (9) cannot be caught",
+      "1p: prints TERM"
+     ],
+     "refs": [
+      "c4 s17",
+      "c4 s16"
+     ]
+    }
+   ]
+  },
+  {
+   "n": 4,
+   "title": "Computer networks",
+   "points": 8,
+   "parts": [
+    {
+     "id": "4a",
+     "points": 2,
+     "q": "What does the concept of a protocol stack mean and how does it work? Explain briefly.",
+     "answer": "Network communication is split into layers, each with its own protocols (OSI: 7 layers; internet/DoD model: 4). Each protocol uses the services of the protocol immediately below it: the application hands data to the transport layer, which hands it to the network layer, and so on down to the data link and the physical network. At the receiver, the data travels the reverse path, up the stack.",
+     "rubric": [
+      "1p: layered protocols, each layer uses the one below",
+      "1p: sending goes down to the physical network, receiving goes back up"
+     ],
+     "refs": [
+      "c11 s6"
+     ]
+    },
+    {
+     "id": "4b",
+     "points": 4,
+     "q": "What are the differences between TCP and UDP communication channels (sockets)?",
+     "answer": "TCP: connection between two endpoints; guarantees correct and in-order delivery; lost/corrupted packets are retransmitted automatically; congestion control; byte-stream semantics (like a pipe), so you read bytes, not whole messages (message boundaries are not kept).\nUDP: no guarantees: datagrams can be lost, are not retransmitted, may arrive out of order; each read returns one whole datagram (boundaries are kept); no connection, less overhead.",
+     "rubric": [
+      "1p: TCP connection-oriented, reliable",
+      "1p: TCP in order + retransmission, byte stream",
+      "1p: UDP no guarantees (loss, no order, no retransmission)",
+      "1p: UDP datagrams read whole"
+     ],
+     "refs": [
+      "c11 s13",
+      "c11 s14",
+      "c11 s9"
+     ]
+    },
+    {
+     "id": "4c",
+     "points": 2,
+     "q": "What is a socket endpoint? Explain the connection `<TCP, 192.168.1.6:4444, 193.226.51.6:80>`.",
+     "answer": "An endpoint is an IP address (identifies the host) plus a port (an entry point on that host). A connection links two endpoints using a common protocol. Here: a TCP connection between a client at 192.168.1.6, port 4444 (identifies the client process), and a server at 193.226.51.6 on port 80, the well-known HTTP port (well-known ports are listed in /etc/services).",
+     "rubric": [
+      "1p: endpoint = IP + port, connection between two endpoints with a protocol",
+      "1p: client 192.168.1.6:4444, server port 80 = HTTP (well-known port)"
+     ],
+     "refs": [
+      "c11 s12",
+      "c11 s16"
+     ]
+    }
+   ]
+  },
+  {
+   "n": 5,
+   "title": "System services",
+   "points": 10,
+   "parts": [
+    {
+     "id": "5a",
+     "points": 3,
+     "q": "Describe briefly what happens from power-on until `init` runs.",
+     "answer": "Execution starts at a fixed place in memory: the firmware (BIOS, or UEFI on modern systems) in ROM/EEPROM. It reads the first sector of the boot disk (MBR, or GPT), which holds the partition table and the bootstrap code. The boot loader (e.g. GRUB) finds the boot partition, loads the kernel image (e.g. /boot/vmlinuz) into memory and starts it. The kernel initialises the hardware and its components (process, memory and file management, etc.) and runs the first process, PID 1: /sbin/init (systemd on Linux), which sets the runlevel and starts the service scripts.",
+     "rubric": [
+      "1p: firmware BIOS/UEFI, MBR/GPT",
+      "1p: boot loader (GRUB) loads kernel",
+      "1p: kernel init, first process init PID 1, runlevel/services"
+     ],
+     "refs": [
+      "c2 s3",
+      "c2 s4",
+      "c2 s5",
+      "c2 s6"
+     ]
+    },
+    {
+     "id": "5b",
+     "points": 3,
+     "q": "What are runlevels? List them and give the systemd target that corresponds to each of the main ones.",
+     "answer": "A runlevel is the operating mode of the machine after boot, a number 0–6: 0 power-off; 1 single-user; 2 multi-user without network; 3 multi-user with network, no GUI; 4 undefined/reserved; 5 multi-user with network and GUI; 6 reboot. systemd uses targets instead: poweroff.target (0), rescue.target (1), multi-user.target (3), graphical.target (5), reboot.target (6); default.target is a symbolic link to one of them.",
+     "rubric": [
+      "1.5p: runlevels 0–6 with meanings",
+      "1.5p: matching systemd targets, default.target"
+     ],
+     "refs": [
+      "c2 s7",
+      "c7 s15"
+     ]
+    },
+    {
+     "id": "5c",
+     "points": 4,
+     "q": "How does Upstart work? Compare it with System V init and systemd.",
+     "answer": "Upstart is an event-driven Linux implementation of init. Services are jobs configured in /etc/init; they start/stop when certain events (messages) arrive, e.g. `start on runlevel [2345]`. init emits events like startup, starting, started, stopping, stopped; jobs that start generate new events that start other jobs, until all necessary jobs are done. `respawn` restarts a job automatically if it dies. Managed with initctl (list, status, start, stop, emit). It can also manage user sessions.\nSystem V: fixed order given by the names of the S/K links in the rc directories. systemd: units with dependencies; targets instead of runlevels; services start based on dependencies, not in a fixed order.",
+     "rubric": [
+      "2p: Upstart: event-driven, jobs in /etc/init, events, respawn, initctl",
+      "1p: SysV: fixed lexicographic order of rc scripts",
+      "1p: systemd: units/targets with dependencies"
+     ],
+     "refs": [
+      "c7 s10",
+      "c7 s11",
+      "c7 s12",
+      "c7 s14"
+     ]
+    }
+   ]
+  },
+  {
+   "n": 6,
+   "title": "Time management",
+   "points": 10,
+   "parts": [
+    {
+     "id": "6a",
+     "points": 4,
+     "q": "A task must run every 15 minutes during working hours (9:00–17:59), Monday to Friday, but only in the first week of each month (days 1–7). A colleague writes the specification below. Is it correct? Explain and give a correct solution.",
+     "code": "*/15 9-17 1-7 * 1-5",
+     "answer": "Not correct. When both day-of-month (1-7) and day-of-week (1-5) are restricted, cron runs the job if EITHER field matches: this runs every 15 minutes, 9–17h, on days 1–7 of the month AND on every Monday–Friday of the whole month. Correct: restrict only the day of month and test the weekday in the command: `*/15 9-17 1-7 * * [ $(date +\\%u) -le 5 ] && cmd` (date +%u: 1 = Monday … 7 = Sunday; `%` escaped in crontab).",
+     "rubric": [
+      "1p: not correct",
+      "1.5p: OR semantics of day-of-month / day-of-week",
+      "1.5p: correct fix with a date test (and escaped %)"
+     ],
+     "refs": [
+      "c8 s14",
+      "c8 s15"
+     ]
+    },
+    {
+     "id": "6b",
+     "points": 3,
+     "q": "How does crond work? Where are user crontabs kept and how do users manage them?",
+     "answer": "crond is a daemon started at boot. Every 60 seconds it checks the crontabs to see whether commands must run in the current minute; each minute it also checks whether the spool directory or /etc/crontab changed and reloads them. User tables are in /var/spool/cron/crontabs/$USER, the system table in /etc/crontab (+ /etc/cron.hourly, daily, weekly, monthly). Users do not edit them directly: `crontab file` installs, `crontab -e` edits, `crontab -l` lists, `crontab -r` deletes. Output of the commands is mailed to the owner or MAILTO. /etc/cron.allow and /etc/cron.deny control who may use it.",
+     "rubric": [
+      "1p: checks every minute, reloads when changed",
+      "1p: locations of the tables",
+      "1p: crontab -e/-l/-r, mail of output (or allow/deny)"
+     ],
+     "refs": [
+      "c8 s9",
+      "c8 s10",
+      "c8 s11",
+      "c8 s12"
+     ]
+    },
+    {
+     "id": "6c",
+     "points": 3,
+     "q": "The command `time wget -r -l 1 www.example.com` reports real 12.3s, user 0.09s, sys 0.15s. What does each time mean and why is real so much larger than user + sys?",
+     "answer": "real = elapsed wall-clock time from start to end; user = CPU time spent executing the program's own code in user space; sys = CPU time spent in the kernel on behalf of the process (system calls). wget spends most of its time waiting for the network (I/O, blocked in the kernel without using the CPU), so the CPU times are tiny compared to the elapsed time. A CPU-bound command like grep on a local file would have real ≈ user + sys.",
+     "rubric": [
+      "1.5p: meaning of real, user, sys",
+      "1.5p: waiting for network I/O does not consume CPU → real ≫ user + sys"
+     ],
+     "refs": [
+      "c8 s21"
+     ]
+    }
+   ]
+  }
+ ]
+}

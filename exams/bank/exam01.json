@@ -1,0 +1,368 @@
+{
+ "id": "exam01",
+ "title": "Practice exam 1",
+ "focus": "The most likely paper: same layout and weights as the January 2026 exam, with new variations of its questions.",
+ "minutes": 80,
+ "total": 70,
+ "subjects": [
+  {
+   "n": 1,
+   "title": "The command interpreter (shell)",
+   "points": 19,
+   "parts": [
+    {
+     "id": "1a",
+     "points": 5,
+     "q": "What is the most general structure of a bash command line? How many kinds of commands can be built according to this structure and what distinguishes them? Explain your answer.",
+     "answer": "The basic unit is the simple command: a command name (internal/built-in or external program) followed by its arguments, optionally preceded by variable assignments and followed by redirections. Simple commands are combined into:\n1) Pipelines: `cmd1 | cmd2 | ... | cmdn`. The commands run in parallel (concurrently), each one's stdout is connected to the next one's stdin; `|&` also sends stderr (same as `2>&1 |`). The exit status is that of the last command.\n2) Command lists, executed one after another: `cmd1; cmd2; ...` runs them sequentially and unconditionally; `cmd1 && cmd2` runs cmd2 only if cmd1 succeeded (exit status 0); `cmd1 || cmd2` runs cmd2 only if cmd1 failed (non-zero exit status).\nWhat differentiates them is how the commands are executed: in parallel connected by pipes (pipelines) vs sequentially (lists), and for lists whether the next command depends on the exit status of the previous one, stored in the variable `?` (read with `echo $?`; 0 = success).",
+     "rubric": [
+      "1p: simple command = name + arguments (+ assignments/redirections)",
+      "1.5p: pipelines: parallel execution, stdout→stdin, |& includes stderr",
+      "1.5p: lists: ; sequential, && / || conditional on exit status",
+      "1p: the difference: parallel vs sequential, and conditional execution based on $? (0 = success)"
+     ],
+     "refs": [
+      "c3 s7",
+      "c5 s11"
+     ]
+    },
+    {
+     "id": "1b",
+     "points": 2,
+     "q": "How can you make sure, automatically from the shell, that no file or directory you create is ever readable by other users (users outside your group)?",
+     "answer": "Use the file creation mask: `umask`. The bits set in the umask are turned off in the permissions of every newly created file/directory. Setting e.g. `umask 027` (or `umask 007`, or at least the o+r bit: `umask 004`) removes read (and write/execute) for others. To make it automatic for every session, put the umask command in a shell start-up file (`~/.profile`, `~/.bash_profile` or `~/.bashrc`; system-wide in `/etc/profile`).",
+     "rubric": [
+      "1p: umask, bits set in the mask are cleared in new files' permissions, with a correct value (e.g. 027/007)",
+      "1p: put it in a start-up file (~/.bashrc, ~/.profile or /etc/profile) so it applies automatically"
+     ],
+     "refs": [
+      "c3 s16",
+      "c3 s6"
+     ]
+    },
+    {
+     "id": "1c",
+     "points": 3,
+     "q": "A process has a real UID and an effective UID. What is each one, which one does the kernel use for permission checks, and how can an ordinary user change their own password if `/etc/shadow` is writable only by root?",
+     "answer": "Real UID/GID = the real identity of the user who started the process (taken from /etc/passwd at login). Effective UID/GID = the identity used by the kernel to decide whether the process may access files and perform operations (access is decided by combining the effective UID/GID with the file's permission bits). Normally real = effective. `/usr/bin/passwd` is a set-UID program owned by root: when it runs, the effective UID of the process becomes the UID of the file's owner (root, UID 0) for the duration of the execution, so it can write /etc/shadow, while the real UID still says which user is changing the password.",
+     "rubric": [
+      "1p: real UID = who started it (from /etc/passwd); effective UID = identity used for permission checks",
+      "1p: set-UID bit: effective UID becomes the owner of the program file while it runs",
+      "1p: passwd is set-UID root, so it can write /etc/shadow"
+     ],
+     "refs": [
+      "c3 s14",
+      "c2 s14"
+     ]
+    },
+    {
+     "id": "1d",
+     "points": 3,
+     "q": "List three ways in which a bash function can return values to its caller.",
+     "answer": "1) By printing the result on stdout; the caller captures it with command substitution, `v=$(f ...)` or `` v=`f ...` ``.\n2) With `return n`: the function ends and n becomes its exit status, available in `$?` (0–255).\n3) By changing global variables (variables have no local scope by default, so assignments inside the function are visible after the call).\n(Also accepted: `exit n` terminates the whole script with status n.)",
+     "rubric": [
+      "1p: echo to stdout + capture with $( ) or backquotes",
+      "1p: return n → exit status in $?",
+      "1p: modifying global variables (or exit for the whole script)"
+     ],
+     "refs": [
+      "c5 s34",
+      "c5 s36",
+      "c5 s39"
+     ]
+    },
+    {
+     "id": "1e",
+     "points": 2,
+     "q": "What do the following bash commands display and what is the return value of each command line? Explain.",
+     "code": "$ [ 10 -lt 9 ] || echo \"num: $?\"\n$ [ \"10\" \\< \"9\" ] && echo \"str: $?\"",
+     "answer": "Line 1 prints `num: 1`. `-lt` compares integers: 10 < 9 is false, so `[` returns 1; `||` runs echo, and `$?` still holds 1 when echo's argument is expanded. The line's exit status is 0 (echo succeeded).\nLine 2 prints `str: 0`. `\\<` (escaped so the shell does not treat it as a redirection) compares strings lexicographically: \"10\" < \"9\" is true because '1' comes before '9'. `[` returns 0, `&&` runs echo, `$?` is 0. Exit status 0.",
+     "rubric": [
+      "1p: line 1 → num: 1, numeric comparison is false, status of line 0",
+      "1p: line 2 → str: 0, string (lexicographic) comparison is true, status 0"
+     ],
+     "refs": [
+      "c5 s22",
+      "c5 s23",
+      "c5 s24",
+      "c3 s7"
+     ]
+    },
+    {
+     "id": "1f",
+     "points": 4,
+     "q": "What is the result of each of the bash commands below? Explain your answers.",
+     "code": "$ PATH=/nowhere pwd\n$ PATH=/nowhere /bin/ls -d /\n$ PATH=/nowhere ls",
+     "note": "The commands start with the prompt $; there is a space between $ and PATH.",
+     "answer": "`VAR=value cmd` puts VAR in the environment of that single command only.\n1) `PATH=/nowhere pwd` prints the current working directory: pwd is a shell built-in, so PATH is not used to find it.\n2) `PATH=/nowhere /bin/ls -d /` prints `/`: the command is given with an absolute path, so no PATH search happens.\n3) `PATH=/nowhere ls` fails with `bash: ls: command not found`, exit status 127: ls is an external program and the shell only searches the directories in PATH, here just /nowhere.\nIn all cases PATH keeps its old value in the interactive shell afterwards.",
+     "rubric": [
+      "0.5p: the assignment only applies to that one command (its environment)",
+      "1p: pwd works, it is a built-in",
+      "1p: /bin/ls works, absolute path, no PATH search",
+      "1p: ls → command not found (127), external commands are searched in PATH",
+      "0.5p: PATH unchanged afterwards"
+     ],
+     "refs": [
+      "c3 s10",
+      "c3 s11",
+      "c5 s6",
+      "c3 s4"
+     ]
+    }
+   ]
+  },
+  {
+   "n": 2,
+   "title": "Data storage and file systems",
+   "points": 15,
+   "parts": [
+    {
+     "id": "2a",
+     "points": 5,
+     "q": "Order the storage devices of a computer system from the fastest to the slowest. What criteria is this hierarchy organised by, and what role does caching play in it?",
+     "answer": "Hierarchy (fast/small/expensive → slow/large/cheap): CPU registers → cache memory → main memory (DRAM) → non-volatile memory (NVM, SSD, flash) → hard disk drives (HDD) → optical disks (CD/DVD) → magnetic tapes.\nCriteria: speed (access time), cost per bit (and so capacity), volatility (registers, cache, RAM are volatile; the rest keep data without power).\nCaching: information is copied into a faster level when used; each level acts as a cache for the slower one below it, e.g. main memory is a cache for secondary storage.",
+     "rubric": [
+      "2p: correct order of at least 5 levels",
+      "2p: criteria: speed, cost (capacity), volatility",
+      "1p: caching, faster level caches the slower one (RAM caches disk)"
+     ],
+     "refs": [
+      "c9 s5",
+      "c9 s6",
+      "c9 s3"
+     ]
+    },
+    {
+     "id": "2b",
+     "points": 2,
+     "q": "The first character of each line printed by `ls -l` can be `-`, `d`, `c`, `b`, `p`, `s` or `l`. Explain what `c`, `b`, `p` and `l` stand for.",
+     "answer": "c = character special file (character device, e.g. a terminal or serial port); b = block special file (block device, e.g. a disk; I/O goes through the driver, in blocks); p = FIFO / named pipe, an IPC (inter-process communication) file with first-in-first-out access; l = symbolic link, a file containing the name (path) of another file.",
+     "rubric": [
+      "0.5p: c = character device",
+      "0.5p: b = block device",
+      "0.5p: p = named pipe (FIFO)",
+      "0.5p: l = symbolic link"
+     ],
+     "refs": [
+      "c3 s12",
+      "c3 s13"
+     ]
+    },
+    {
+     "id": "2c",
+     "points": 4,
+     "q": "A line in `/etc/fstab` reads as below. Explain the meaning of each field and why the first field uses a UUID instead of a name like `/dev/sdb1`.",
+     "code": "UUID=3f2a9c1e-77d4-4b0e-9a51-2c1d8e6f0b42  /home  ext4  defaults  0  2",
+     "answer": "fstab = system-wide table of mount points, mounted at boot as if `mount -a` was run. Fields:\n(1) fs_spec: the device/remote FS to mount, here identified by UUID; (2) fs_file: the mount point, /home; (3) fs_vfstype: file system type, ext4; (4) fs_mntops: mount options, `defaults` = rw, suid, dev, exec, auto, nouser, async; (5) fs_freq: used by dump for backups, 0 = no; (6) fs_passno: fsck order at boot, 1 for root, 2 for other file systems, 0 = not checked.\nUUIDs (or LABELs) are preferred because device names like /dev/sdb1 can change when disks are added or removed, the UUID stays tied to the file system.",
+     "rubric": [
+      "0.5p: what fstab is (mounted at boot, mount -a)",
+      "2.5p: the six fields (≈0.5p each for spec, mount point, type, options+defaults, dump/passno)",
+      "1p: UUID stable, device names can change when disks are added/removed"
+     ],
+     "refs": [
+      "c9 s13",
+      "c9 s14",
+      "c9 s15"
+     ]
+    },
+    {
+     "id": "2d",
+     "points": 4,
+     "q": "Explain what each command below displays, the link count of `b` at the end, and which permissions are needed to delete a file.",
+     "code": "$ echo hi > a\n$ ln a b\n$ ln -s a c\n$ rm a\n$ cat b\n$ cat c",
+     "answer": "`ln a b` creates a hard link: a and b are two names for the same inode (link count 2). `ln -s a c` creates a symbolic link c containing the name \"a\". `rm a` removes one directory entry; the inode still has one link (b), so the data stays on disk.\n`cat b` prints `hi`. `cat c` fails: `cat: c: No such file or directory` (dangling/broken symbolic link, its target name a no longer exists). b now has link count 1. The file data is deleted only when the last link disappears (and no process has it open).\nDeleting a file needs write permission AND search (execute, x) permission on the directory containing it; permissions on the file itself do not matter.",
+     "rubric": [
+      "1p: cat b → hi, hard link shares the inode, data survives",
+      "1p: cat c → error, symbolic link is broken",
+      "1p: link count of b is 1, file deleted only at last link",
+      "1p: needs w + x on the directory, not on the file"
+     ],
+     "refs": [
+      "c3 s17",
+      "c3 s18"
+     ]
+    }
+   ]
+  },
+  {
+   "n": 3,
+   "title": "Process control",
+   "points": 12,
+   "parts": [
+    {
+     "id": "3a",
+     "points": 3,
+     "q": "What is a process and what is the difference between a process and a program?",
+     "answer": "A program is a passive entity: an executable file on disk (instructions + data). A process is the abstraction of a program in execution: the program's image in memory (code, data, stack, heap) plus its execution state at a given moment (CPU registers, program counter, values of variables). A process is identified by a PID. Several running instances of the same program are different processes with different PIDs. Within one process, instructions execute sequentially.",
+     "rubric": [
+      "1p: program = passive executable file on disk",
+      "1.5p: process = program in execution: memory image + state (registers, PC), has a PID",
+      "0.5p: one program can give several processes (different PIDs)"
+     ],
+     "refs": [
+      "c4 s7",
+      "c7 s3"
+     ]
+    },
+    {
+     "id": "3b",
+     "points": 3,
+     "q": "In which section of the process image is each of the following allocated? Explain.",
+     "code": "int g = 5;\nint u;\nint main(void) {\n    static int n = 1;\n    int x = 2;\n    char *p = malloc(100);\n    ...\n}",
+     "answer": "`g` (initialised global) → initialised data section. `u` (uninitialised global) → uninitialised data section (bss). `n` (static local, initialised) → initialised data section, like globals (it lives for the whole run). `x` (local variable) → stack (with parameters and return addresses). `p` itself is a local → stack, but the 100 bytes it points to come from malloc → heap. The code of main → text section. The environment variables and the command-line arguments are above the stack.",
+     "rubric": [
+      "1p: g → initialised data, u → uninitialised data (bss)",
+      "1p: x and p → stack; malloc'd block → heap",
+      "1p: static n → data section (not stack); code → text"
+     ],
+     "refs": [
+      "c4 s7",
+      "c4 s8"
+     ]
+    },
+    {
+     "id": "3c",
+     "points": 3,
+     "q": "What types of communication do you know in message-passing systems? What distinguishes them?",
+     "answer": "Direct communication: processes name each other explicitly, `send(P, message)` / `receive(Q, message)`.\nIndirect communication: messages go through mailboxes (ports) with unique IDs, `send(A, msg)` / `receive(A, msg)`; processes can communicate only if they share a mailbox, and need operations to create/delete the mailbox. They differ in whether the partners must know each other's identity. Example: anonymous pipes are close to direct (related processes, implicitly known), named pipes (FIFOs) are indirect.",
+     "rubric": [
+      "1p: direct: send(P,msg)/receive(Q,msg), explicit identities",
+      "1.5p: indirect via mailboxes/ports, shared mailbox, create/send/receive/delete",
+      "0.5p: what distinguishes them / an example"
+     ],
+     "refs": [
+      "c4 s12",
+      "c4 s14"
+     ]
+    },
+    {
+     "id": "3d",
+     "points": 3,
+     "q": "What modes of operation are possible for the exchange of messages? Explain your answer.",
+     "answer": "Message passing can be blocking (synchronous) or non-blocking (asynchronous). Blocking send: the sender waits until the message is received. Blocking receive: the receiver waits until a message is available. Non-blocking send: the sender sends and continues. Non-blocking receive: the receiver gets either a valid message or an empty (null) message. Any combination is possible; when both send and receive are blocking it is called a rendez-vous.",
+     "rubric": [
+      "1p: blocking = synchronous, send and receive described",
+      "1p: non-blocking = asynchronous, send continues, receive gets message or null",
+      "1p: combinations, both blocking = rendez-vous"
+     ],
+     "refs": [
+      "c4 s13"
+     ]
+    }
+   ]
+  },
+  {
+   "n": 4,
+   "title": "Compiling, linking and debugging programs",
+   "points": 10,
+   "parts": [
+    {
+     "id": "4a",
+     "points": 2,
+     "q": "What is an object file and how does it differ from an executable file?",
+     "answer": "An object file is the binary (machine code) produced by compiling one source file, e.g. `cc -c hello.c` → `hello.o`; the compiler stops before linking. It is not runnable: calls to functions from other objects/libraries are unresolved. The linker combines objects and libraries into an executable, which can be loaded and run.",
+     "rubric": [
+      "1p: object = result of compiling one source (cc -c), machine code",
+      "1p: not linked / unresolved references; the linker makes the executable from objects + libraries"
+     ],
+     "refs": [
+      "c10 s3",
+      "c10 s9"
+     ]
+    },
+    {
+     "id": "4b",
+     "points": 4,
+     "q": "What types of libraries do you know and what is the difference between them? Show the advantages and disadvantages of each type.",
+     "answer": "Static libraries (`libname.a`, an archive of objects made with `ar -r`): the needed code is copied into the executable at link time → static executable. + self-contained, no dependency at run time, no lookup cost; − larger executables, every program has its own copy (memory/disk waste), a library fix requires relinking all programs.\nDynamic/shared libraries (`libname.so`, objects compiled with `-fpic`, linked with `gcc -shared`): the executable contains only stubs; the library is loaded at load time or run time. + small executables, one copy shared by many programs, update the library without relinking; − the program depends on the library being found (ldconfig, LD_LIBRARY_PATH), version problems, slight loading overhead; if the library is missing the execution is aborted.",
+     "rubric": [
+      "1p: static .a: code copied into the executable at link time",
+      "1p: dynamic .so: linked at load/run time, stubs in the executable",
+      "1p: pros/cons of static (self-contained vs size/relink)",
+      "1p: pros/cons of dynamic (sharing/updates vs dependency/not found)"
+     ],
+     "refs": [
+      "c10 s3",
+      "c10 s4",
+      "c10 s11",
+      "c10 s12"
+     ]
+    },
+    {
+     "id": "4c",
+     "points": 4,
+     "q": "How does a gdb debugging session mainly work? What condition must be fulfilled to be able to debug a program?",
+     "answer": "Condition: the program must be compiled with debugging information, `-g` (usually with `-O0`, no optimisation, so the code matches the source), e.g. `cc -g -O0 hello.c -o hello`.\nSession: `gdb hello`; set breakpoints (`break main`, `break hello.c:10`); `run` starts the program, which stops at the breakpoint; inspect with `print var`, `backtrace` (chain of calls), watchpoints (`watch var`, stop when it changes); advance with `next` (next line) and `continue` (to the next stop point or the end); `quit`.",
+     "rubric": [
+      "1.5p: compiled with -g (and -O0)",
+      "1p: breakpoints + run",
+      "1p: inspecting: print, backtrace, watchpoints",
+      "0.5p: next / continue / quit"
+     ],
+     "refs": [
+      "c10 s14",
+      "c10 s15",
+      "c10 s16",
+      "c10 s17"
+     ]
+    }
+   ]
+  },
+  {
+   "n": 5,
+   "title": "Time management",
+   "points": 14,
+   "parts": [
+    {
+     "id": "5a",
+     "points": 4,
+     "q": "How many clocks are there in a computer system and what are the differences between them?",
+     "answer": "Two clocks. The hardware clock (RTC, real-time clock / CMOS clock): runs on battery even when the computer is off; accessed with `hwclock` (display/set, `--hctosys`, `--systohc`, drift compensation with /etc/adjtime). The system clock: a kernel component based on the timer interrupt, counts seconds since 1 Jan 1970 00:00:00 (the epoch), exists only while the computer runs, is initialised at boot from the hardware clock and is the one that matters for the system; displayed/set with `date`.",
+     "rubric": [
+      "1p: two clocks: hardware (RTC/CMOS) and system",
+      "1p: HW clock works when the computer is off, hwclock",
+      "1p: system clock: kernel timer, seconds since 1970, only while running, date",
+      "1p: system clock initialised from HW clock at boot (hctosys/systohc)"
+     ],
+     "refs": [
+      "c8 s19",
+      "c8 s20"
+     ]
+    },
+    {
+     "id": "5b",
+     "points": 8,
+     "q": "How long does each command take and what times does it display? Explain your answers to receive full marks.",
+     "code": "$ time -p sleep 1 | sleep 3\n$ /usr/bin/time -p sleep 1 | sleep 3\n$ time -p ( sleep 2 & sleep 1 )\n$ time -p sleep 2 && sleep 1",
+     "note": "The -p flag only selects the portable (POSIX) output format. The difference between the two forms of time is that between a shell built-in and an external command.",
+     "answer": "General: the built-in `time` (a bash keyword) times the whole pipeline that follows it; the external `/usr/bin/time` is just a program, so it times only the one command it launches. sleep does not use the CPU, so user and sys are ≈ 0 in all cases.\n1) `time -p sleep 1 | sleep 3`: the keyword times the whole pipeline; both sleeps run in parallel and the pipeline ends when the last one ends → real ≈ 3.00, user ≈ 0, sys ≈ 0; lasts 3 s.\n2) `/usr/bin/time -p sleep 1 | sleep 3`: /usr/bin/time is only the first element of the pipeline and measures `sleep 1` → prints real ≈ 1.00 (user/sys ≈ 0), but the prompt returns after 3 s because the shell waits for sleep 3.\n3) `time -p ( sleep 2 & sleep 1 )`: the subshell starts sleep 2 in the background and runs sleep 1 in the foreground, then exits without waiting for the background job → real ≈ 1.00, lasts 1 s (sleep 2 goes on in the background).\n4) `time -p sleep 2 && sleep 1`: `&&` has lower precedence than the pipeline, so only `sleep 2` is timed → prints real ≈ 2.00; then sleep 1 runs, so the line takes 3 s in total.",
+     "rubric": [
+      "2p: 1) real 3 s, keyword times the whole pipeline (parallel)",
+      "2p: 2) prints real 1 s, external time only sees sleep 1, line lasts 3 s",
+      "2p: 3) real 1 s, background job not waited for",
+      "2p: 4) prints 2 s, line lasts 3 s, time covers only the first pipeline of the list"
+     ],
+     "refs": [
+      "c8 s21",
+      "c3 s7",
+      "c3 s8"
+     ]
+    },
+    {
+     "id": "5c",
+     "points": 2,
+     "q": "What is the `at` command used for and how does it differ from `cron`? Give a command that runs `~/report.sh` tomorrow at 3 pm.",
+     "answer": "`at` (served by the atd daemon) schedules a ONE-TIME deferred execution of commands at a given time; jobs go into queues (a–z, A–Z), are listed with `atq` and removed with `atrm`. cron runs commands PERIODICALLY according to crontab tables. Example: `echo ~/report.sh | at 3pm tomorrow` (or `at 3pm tomorrow`, then type the command and end with Ctrl-d).",
+     "rubric": [
+      "1p: at = one-time deferred execution (atq/atrm) vs cron = periodic",
+      "1p: correct command, e.g. at 3pm tomorrow"
+     ],
+     "refs": [
+      "c8 s17",
+      "c8 s18"
+     ]
+    }
+   ]
+  }
+ ]
+}

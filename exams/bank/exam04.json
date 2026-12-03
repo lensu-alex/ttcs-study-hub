@@ -1,0 +1,374 @@
+{
+ "id": "exam04",
+ "title": "Practice exam 4",
+ "focus": "Shell programming heavy (script arguments, arithmetic, recursion, case, pipelines and subshells) plus Makefiles and daemons.",
+ "minutes": 80,
+ "total": 70,
+ "subjects": [
+  {
+   "n": 1,
+   "title": "The command interpreter (shell)",
+   "points": 20,
+   "parts": [
+    {
+     "id": "1a",
+     "points": 4,
+     "q": "The script `args.sh` below is run as `./args.sh \"a b\" c`. What does it print? Explain the difference between `\"$@\"`, `\"$*\"` and unquoted `$*`.",
+     "code": "#!/bin/bash\necho $#\nfor x in \"$@\"; do echo \"[$x]\"; done\nfor x in \"$*\"; do echo \"<$x>\"; done\nfor x in $*;   do echo \"{$x}\"; done\nshift\necho \"$1\"",
+     "answer": "Output, one item per line: `2`, `[a b]`, `[c]`, `<a b c>`, `{a}`, `{b}`, `{c}`, `c`.\n`$#` = 2 arguments (the quotes made \"a b\" one argument). `\"$@\"` expands to \"$1\" \"$2\" … : each argument stays a separate word, exactly as received → 2 iterations. `\"$*\"` expands to one single word \"$1 $2 … $n\" → 1 iteration. Unquoted `$*` is split again on blanks → a, b, c → 3 iterations. `shift` moves the positional parameters left, so $1 becomes c.",
+     "rubric": [
+      "1p: 2 and the two [ ] lines",
+      "1p: one < > line",
+      "1p: three { } lines",
+      "1p: shift → c, and the explanation of $@ vs $*"
+     ],
+     "refs": [
+      "c5 s16",
+      "c5 s29"
+     ]
+    },
+    {
+     "id": "1b",
+     "points": 3,
+     "q": "What do the following commands display? Explain.",
+     "code": "$ x=5; echo $((x++)) $x $((++x))\n$ echo $(( 7 / 2 )) $(( 7 % 3 ))\n$ echo \"scale=2; 7/2\" | bc",
+     "answer": "Line 1: `5 6 7`. The words are expanded left to right: `$((x++))` gives the old value 5 and then increments x to 6; `$x` is 6; `$((++x))` increments first and gives 7.\nLine 2: `3 1`. Shell arithmetic is integer-only: 7/2 = 3, 7 % 3 = 1.\nLine 3: `3.50`. bc with `scale=2` works with 2 decimal digits (without scale, or without -l, `7/2` would give 3).",
+     "rubric": [
+      "1p: 5 6 7 (post/pre increment)",
+      "1p: 3 1 (integer arithmetic)",
+      "1p: 3.50 (bc, scale)"
+     ],
+     "refs": [
+      "c5 s8",
+      "c6 s14",
+      "c6 s16"
+     ]
+    },
+    {
+     "id": "1c",
+     "points": 3,
+     "q": "What do the following lines display? What do the special variables `$?`, `$$` and `$!` hold, and is `?` an environment variable?",
+     "code": "$ sh -c 'exit 300'; echo $?\n$ true; echo $?",
+     "answer": "Line 1 prints `44`: an exit status is stored on 8 bits (0–255), so 300 mod 256 = 44. Line 2 prints `0`, since `true` succeeds.\n`$?` = exit status of the last executed command (0 = success); `$$` = PID of the current shell/script; `$!` = PID of the last process started in the background. `?` is a shell variable, not an environment variable: it is not passed to child processes.",
+     "rubric": [
+      "1p: 44 (exit status mod 256)",
+      "0.5p: 0",
+      "1p: meaning of $?, $$, $!",
+      "0.5p: ? is not an environment variable"
+     ],
+     "refs": [
+      "c5 s16",
+      "c3 s7"
+     ]
+    },
+    {
+     "id": "1d",
+     "points": 4,
+     "q": "What does the call `s 4` print? Explain how the function returns its result to its caller and why the global variable `r` does not break the recursion.",
+     "code": "s() {\n  if [ $1 -le 0 ]; then echo 0\n  else r=$(s $(($1-1))); echo $(($1 + r))\n  fi\n}\n$ s 4",
+     "answer": "It prints `10` (4+3+2+1+0). The result is returned by printing it on stdout (`echo`), and the caller captures it with command substitution `$( ... )`. Variables have no local scope, so `r` is global, but each `$(s ...)` runs in a subshell (a child process): the inner calls change their own copy of r, and the outer call sets its r only after the inner call has finished, right before using it.",
+     "rubric": [
+      "1.5p: output 10",
+      "1.5p: value returned via echo + $( ) capture",
+      "1p: $( ) runs in a subshell, so r is not overwritten"
+     ],
+     "refs": [
+      "c5 s34",
+      "c5 s36",
+      "c5 s37"
+     ]
+    },
+    {
+     "id": "1e",
+     "points": 3,
+     "q": "Write a script fragment that reads one word from the keyboard and prints `yes` if the word is `y`, `Y` or `yes`, `no` for any word that starts with `n`, and `?` for anything else. Use `case`.",
+     "answer": "```\nread w\ncase $w in\n  y|Y|yes) echo yes ;;\n  n*)      echo no ;;\n  *)       echo \"?\" ;;\nesac\n```\n`read` stores the word in w; case compares it with shell patterns (like wildcards), `|` separates alternatives, `;;` ends a branch, `*` is the default branch.",
+     "rubric": [
+      "1p: read into a variable",
+      "1.5p: correct case syntax with | and n* patterns, ;; and esac",
+      "0.5p: * default branch"
+     ],
+     "refs": [
+      "c5 s32",
+      "c5 s33",
+      "c5 s40"
+     ]
+    },
+    {
+     "id": "1f",
+     "points": 3,
+     "q": "What does the last command display? Explain, and rewrite the loop so that it counts the lines of a file `in.txt` correctly.",
+     "code": "$ cnt=0\n$ printf 'x\\ny\\n' | while read l; do cnt=$((cnt+1)); done\n$ echo cnt=$cnt",
+     "answer": "It prints `cnt=0`. Each part of a pipeline runs in its own process, so the `while` loop runs in a child shell: it counts to 2 in its own copy of cnt, which is lost when the pipeline ends. Fix: redirect the file into the loop so it runs in the current shell: `cnt=0; while read l; do cnt=$((cnt+1)); done < in.txt; echo cnt=$cnt`.",
+     "rubric": [
+      "1p: prints cnt=0",
+      "1p: the loop runs in a separate process (pipeline)",
+      "1p: fix with done < in.txt"
+     ],
+     "refs": [
+      "c5 s40",
+      "c3 s7",
+      "c2 s21"
+     ]
+    }
+   ]
+  },
+  {
+   "n": 2,
+   "title": "Data storage and file systems",
+   "points": 12,
+   "parts": [
+    {
+     "id": "2a",
+     "points": 4,
+     "q": "What are pseudo file systems? Describe procfs and sysfs and give four examples of information you can find in them.",
+     "answer": "Pseudo file systems are interfaces to the kernel's data structures, shown as files; nothing is stored on disk. procfs (`mount -t proc proc /proc`): one directory /proc/[pid] per process (command line, cwd, environment, executable link, open file descriptors, memory usage, state used by ps), plus system info: /proc/cpuinfo, /proc/meminfo (used by free), /proc/mounts, /proc/partitions, /proc/loadavg (uptime), /proc/filesystems, /proc/modules, /proc/sys (kernel variables). sysfs (`mount -t sysfs sysfs /sys`): kernel information about devices, modules and file systems: /sys/block, /sys/devices, /sys/module, /sys/kernel, /sys/fs.",
+     "rubric": [
+      "1p: definition: interface to kernel data structures",
+      "1p: procfs, /proc/[pid]",
+      "1p: sysfs, devices/modules",
+      "1p: four correct examples"
+     ],
+     "refs": [
+      "c9 s24",
+      "c9 s25",
+      "c9 s26"
+     ]
+    },
+    {
+     "id": "2b",
+     "points": 4,
+     "q": "What is tmpfs? How does it differ from a RAM disk? Give the mount command for a 1 GB tmpfs on `/mnt` and two typical uses.",
+     "answer": "tmpfs is a volatile file system kept in RAM: data is lost at umount, reboot or power failure. It is not a RAM disk: it has the logical structure of a file system (files, directories), whereas a RAM disk is a virtual disk organised like an HDD on which a file system could be placed. tmpfs can use swap space, which solves the out-of-memory limit. `mount -t tmpfs ramfs /mnt -o size=1g` (no device; `ramfs` is just a name chosen by the user). Uses: temporary data (server configuration, FIFOs for IPC between system programs), special file systems such as cgroups, fast caches.",
+     "rubric": [
+      "1p: volatile FS in RAM, lost at umount/reboot",
+      "1p: vs RAM disk (FS structure vs virtual disk), uses swap",
+      "1p: correct mount command, no device",
+      "1p: two uses"
+     ],
+     "refs": [
+      "c9 s20"
+     ]
+    },
+    {
+     "id": "2c",
+     "points": 4,
+     "q": "You need 1 GB more swap space but there is no free partition. Give the commands (as in the course, using a loop device) and explain what each one does. Which command shows the memory and swap in use?",
+     "answer": "`dd if=/dev/zero of=~/myswapfile bs=1K count=1M` creates a 1 GB file of zeros; `losetup --show -f ~/myswapfile` attaches it to the first free loop device, e.g. /dev/loop0; `mkswap /dev/loop0` prepares it as swap; `swapon /dev/loop0` enables it (`swapon` with no arguments, or /proc/swaps, lists the active swap areas; `swapoff` disables it). `free -h` displays available memory and swap. Swap is used by virtual memory so programs can be larger than RAM.",
+     "rubric": [
+      "1p: dd",
+      "1p: losetup",
+      "1p: mkswap + swapon",
+      "1p: free -h (and what swap is for)"
+     ],
+     "refs": [
+      "c9 s9",
+      "c9 s21",
+      "c9 s10"
+     ]
+    }
+   ]
+  },
+  {
+   "n": 3,
+   "title": "Process control",
+   "points": 14,
+   "parts": [
+    {
+     "id": "3a",
+     "points": 3,
+     "q": "What is a signal and why is it called the software equivalent of an exception? Who can send signals?",
+     "answer": "An asynchronous notification sent to a process when an event occurs. Like a hardware/software exception it interrupts the normal flow of the process at any moment and makes it react (handler, default action). Signals are sent by other processes (system call kill(pid, sig), the kill command), by the keyboard through the terminal (Ctrl-c, Ctrl-z), or by the kernel (SIGCHLD, SIGFPE, SIGSEGV).",
+     "rubric": [
+      "1p: asynchronous notification of an event",
+      "1p: interrupts the flow like an exception",
+      "1p: senders: processes/kill, keyboard, kernel"
+     ],
+     "refs": [
+      "c4 s15"
+     ]
+    },
+    {
+     "id": "3b",
+     "points": 4,
+     "q": "Explain the state of the job after each command below and what each `jobs` displays.",
+     "code": "$ sleep 500 &\n[1] 7001\n$ kill -TSTP %1\n$ jobs\n$ bg %1\n$ kill %1\n$ jobs",
+     "answer": "`sleep 500 &` starts job 1 in the background (PID 7001), Running. `kill -TSTP %1` sends SIGTSTP (the signal Ctrl-z sends) → the job is suspended; `jobs` shows `[1]+ Stopped sleep 500`. `bg %1` resumes it in the background (Running again, the shell prints `[1]+ sleep 500 &`). `kill %1` sends SIGTERM (default) → the process ends; the next `jobs` reports `[1]+ Terminated sleep 500` (after that the job disappears from the list).",
+     "rubric": [
+      "1p: background job running after &",
+      "1p: SIGTSTP → Stopped",
+      "1p: bg → Running in the background",
+      "1p: kill %1 → SIGTERM → Terminated"
+     ],
+     "refs": [
+      "c3 s8",
+      "c4 s18",
+      "c4 s17"
+     ]
+    },
+    {
+     "id": "3c",
+     "points": 4,
+     "q": "Compare what happens to a running program when you press Ctrl-c, when you press Ctrl-z, and when you run `kill -9` on it. Which of these can the program prevent?",
+     "answer": "Ctrl-c → SIGINT: by default the process terminates; the program can catch it (handler runs, process continues) or ignore it. Ctrl-z → SIGTSTP: the process is suspended (stopped) and can be resumed with fg/bg; it can also be caught. `kill -9` → SIGKILL: always terminates the process; it cannot be caught or ignored (like SIGSTOP). So the program can prevent the first two, never the third.",
+     "rubric": [
+      "1p: Ctrl-c → SIGINT, terminate by default",
+      "1p: Ctrl-z → SIGTSTP, suspend, fg/bg",
+      "1p: kill -9 → SIGKILL always kills",
+      "1p: INT/TSTP catchable, KILL not"
+     ],
+     "refs": [
+      "c4 s16",
+      "c4 s18"
+     ]
+    },
+    {
+     "id": "3d",
+     "points": 3,
+     "q": "In a terminal you type the commands below. What happens, what would you type in a second terminal to complete the communication, and what does `ls -l myfifo` show as the first character?",
+     "code": "$ mkfifo myfifo\n$ echo hello > myfifo",
+     "answer": "`echo` blocks: opening a FIFO for writing waits until a reader opens it. In a second terminal, `cat < myfifo` (or `cat myfifo`) opens it for reading: it prints `hello`, and both commands finish. `ls -l` shows `p` (named pipe). A FIFO is a named special file used for IPC between unrelated processes; data goes through the kernel in first-in-first-out order (the file on disk stays empty).",
+     "rubric": [
+      "1p: echo blocks until there is a reader",
+      "1p: cat < myfifo prints hello",
+      "1p: p as file type, FIFO = named pipe for unrelated processes"
+     ],
+     "refs": [
+      "c4 s14",
+      "c3 s12"
+     ]
+    }
+   ]
+  },
+  {
+   "n": 4,
+   "title": "Compiling, linking and debugging programs",
+   "points": 12,
+   "parts": [
+    {
+     "id": "4a",
+     "points": 4,
+     "q": "Given the Makefile below (the command lines start with a TAB) and that nothing is compiled yet, what commands does `make` run in each step? Explain.",
+     "code": "CC=cc\nprog: main.o util.o\n\t$(CC) -o $@ $^\nmain.o: main.c util.h\n\t$(CC) -c $<\nutil.o: util.c util.h\n\t$(CC) -c $<\n\n$ make\n$ touch util.c; make\n$ make\n$ touch util.h; make",
+     "answer": "1) `make`: the first target `prog` is built: `cc -c main.c`, `cc -c util.c`, `cc -o prog main.o util.o`.\n2) after `touch util.c`: only util.o is older than its dependency → `cc -c util.c` then `cc -o prog main.o util.o`.\n3) `make` again: nothing to do, `make: 'prog' is up to date.`\n4) after `touch util.h`: both objects depend on util.h → `cc -c main.c`, `cc -c util.c`, `cc -o prog main.o util.o`.\nmake compares modification times of targets and dependencies and rebuilds only what is out of date.",
+     "rubric": [
+      "1p: step 1 all three commands",
+      "1p: step 2 only util.o + link",
+      "1p: step 3 up to date",
+      "1p: step 4 both objects + link (timestamps)"
+     ],
+     "refs": [
+      "c10 s19",
+      "c10 s21",
+      "c10 s18"
+     ]
+    },
+    {
+     "id": "4b",
+     "points": 3,
+     "q": "Explain `$@`, `$^`, `$<`, the rule `.c.o:` and `OBJS=$(SRCS:.c=.o)` in a Makefile.",
+     "answer": "`$@` = name of the current target; `$^` = all the dependencies; `$<` = the first dependency. `.c.o:` is a suffix rule: how to turn any .c file into the .o file with the same name. `$(SRCS:.c=.o)` takes the variable SRCS and replaces .c with .o, e.g. `hello.c` → `hello.o`.",
+     "rubric": [
+      "1p: $@ and $^",
+      "0.5p: $<",
+      "1p: .c.o suffix rule",
+      "0.5p: substitution reference"
+     ],
+     "refs": [
+      "c10 s21",
+      "c10 s22"
+     ]
+    },
+    {
+     "id": "4c",
+     "points": 2,
+     "q": "What does `cc -g -O0 -Wall -c hello.c` produce? Explain each option. How would you link it with the math library?",
+     "answer": "It produces the object file hello.o (`-c`: stop after compiling, no linking), with debugging information (`-g`), without optimisations (`-O0`, so the code follows the source in the debugger), showing all warnings (`-Wall`). Link: `cc hello.o -o hello -lm` (`-lm` = libm.a / libm.so).",
+     "rubric": [
+      "1p: -c object, -g, -O0, -Wall",
+      "1p: -lm (and -o)"
+     ],
+     "refs": [
+      "c10 s14",
+      "c10 s10"
+     ]
+    },
+    {
+     "id": "4d",
+     "points": 3,
+     "q": "What are a breakpoint, a watchpoint and a backtrace in a debugging session?",
+     "answer": "Breakpoint: a point where execution must stop (a function, a source line like hello.c:10, an instruction) so the variables can be inspected. Watchpoint: execution stops when a user-specified condition happens, e.g. a variable or memory area is modified. Backtrace (stack trace): the chain of function calls that led to the current point, e.g. main() → decompress() → zip_decompress().",
+     "rubric": [
+      "1p: breakpoint",
+      "1p: watchpoint",
+      "1p: backtrace"
+     ],
+     "refs": [
+      "c10 s15",
+      "c10 s16"
+     ]
+    }
+   ]
+  },
+  {
+   "n": 5,
+   "title": "Time management",
+   "points": 12,
+   "parts": [
+    {
+     "id": "5a",
+     "points": 4,
+     "q": "User `ana` installs the crontab below. When does each job run, where does the output go, and why will neither of the two jobs work as expected?",
+     "code": "SHELL=/bin/bash\nPATH=$HOME/bin:/usr/bin:/bin\nMAILTO=ana\n30 2 * * 0   backup.sh\n0 9 1 */3 *  date +%d >> ~/q.log",
+     "answer": "Job 1 runs every Sunday at 02:30; job 2 at 09:00 on the 1st day of January, April, July and October (`*/3` on months = 1,4,7,10). Output is mailed to ana (MAILTO). Commands run with /bin/bash (SHELL).\nProblems: (1) environment variables are not dereferenced in a crontab, so PATH literally contains `$HOME/bin` and backup.sh (in ~/bin) is not found. Use the full path: `/home/ana/bin/backup.sh`. (2) In a crontab command the first unescaped `%` means newline and the rest becomes stdin: the command runs as `date +` and `d >> ~/q.log` is fed to its stdin, so nothing reaches q.log. Write `date +\\%d >> ~/q.log`.",
+     "rubric": [
+      "1p: correct times for both jobs",
+      "0.5p: output mailed to ana",
+      "1.5p: $HOME not expanded in PATH",
+      "1p: % must be escaped"
+     ],
+     "refs": [
+      "c8 s13",
+      "c8 s14",
+      "c8 s15"
+     ]
+    },
+    {
+     "id": "5b",
+     "points": 4,
+     "q": "What is a daemon? What steps turn a program into a daemon and why is each one needed?",
+     "answer": "A daemon is a background server process with no controlling terminal, usually started as a system service at boot (inetd, sshd, syslogd, cron). Steps: (1) detach from the terminal, to avoid the shell's job control, terminal session management, and printing on the terminal; (2) change the working directory to / so it does not keep a file system busy (it could not be unmounted; core files go to the cwd); (3) close all inherited file descriptors; (4) redirect stdin, stdout, stderr to /dev/null, so they are open (library functions do not fail) but reads give EOF and writes are discarded; (5) use syslog for messages and errors.",
+     "rubric": [
+      "1p: definition: background, no controlling terminal",
+      "1p: detach from terminal (why)",
+      "1p: chdir / (why) + close descriptors",
+      "1p: /dev/null redirection + syslog"
+     ],
+     "refs": [
+      "c8 s3",
+      "c8 s4"
+     ]
+    },
+    {
+     "id": "5c",
+     "points": 4,
+     "q": "How do daemons log messages? Explain level, facility and priority, and the syslog.conf line below. How can you log a message from the shell and watch the log in real time?",
+     "code": "kern.*    /dev/console",
+     "answer": "Daemons call syslog() (or the logger command), which sends messages to the syslogd/rsyslogd daemon (UDP port 514). syslog.conf says what to do with each message: append to a file, print on the console, or forward to another machine. Level: importance 0–7 (emergency, alert, critical, error, warning, notice, ...; default LOG_NOTICE). Facility: the kind of program sending it (kern, auth, cron, mail, ...; default LOG_USER). Level + facility = priority. `kern.* /dev/console`: all kernel messages, of any level, go to the console. Shell: `logger -p user.info \"message\"`; watch: `tail -f /var/log/syslog`. SIGHUP (or reload) makes syslogd re-read its configuration.",
+     "rubric": [
+      "1p: syslog()/logger → syslogd, syslog.conf actions",
+      "1p: level vs facility = priority",
+      "1p: meaning of kern.* /dev/console",
+      "1p: logger -p and tail -f"
+     ],
+     "refs": [
+      "c8 s5",
+      "c8 s6",
+      "c8 s7",
+      "c8 s8"
+     ]
+    }
+   ]
+  }
+ ]
+}

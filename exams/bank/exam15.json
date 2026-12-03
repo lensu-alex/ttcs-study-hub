@@ -1,0 +1,368 @@
+{
+ "id": "exam15",
+ "title": "Practice exam 15",
+ "focus": "Hardest mixed paper: tricky shell puzzles ($$, exit 300, temporary assignments, exec), FS crash recovery, FIFOs, daemons, time vs /usr/bin/time, cron OR rule",
+ "minutes": 80,
+ "total": 70,
+ "subjects": [
+  {
+   "n": 1,
+   "title": "The command interpreter (shell)",
+   "points": 16,
+   "parts": [
+    {
+     "id": "1a",
+     "points": 3,
+     "q": "What does the following print? Explain, in relation to the scope of bash variables.",
+     "code": "$ a=1; g(){ a=2; local b=3; }; g; echo \"$a [$b]\"",
+     "answer": "It prints `2 []`. Apart from positional parameters, shell variables have no scope: an assignment inside a function changes the global variable, so a becomes 2 after g runs. `local b=3` (a bash extension) makes b exist only while g runs, so after the call b is unset and [$b] prints [].",
+     "rubric": [
+      "1p: a = 2: function assignments are global",
+      "1p: b empty: local limits it to the function",
+      "1p: exact output 2 []"
+     ],
+     "refs": [
+      "c5 s36"
+     ]
+    },
+    {
+     "id": "1b",
+     "points": 3,
+     "q": "What does the following print? Explain.",
+     "code": "$ sh -c 'exit 300'; echo $?",
+     "answer": "It prints `44`. The exit status of a process is stored in 8 bits (0-255), so the value given to exit is taken modulo 256: 300 - 256 = 44. 0 means success, any other value failure.",
+     "rubric": [
+      "1p: prints 44",
+      "2p: exit status is 8 bits, value taken modulo 256"
+     ],
+     "refs": [
+      "c5 s16",
+      "c3 s10"
+     ]
+    },
+    {
+     "id": "1c",
+     "points": 3,
+     "q": "The three commands below print PIDs. Which of the printed numbers are equal and which are different? Explain.",
+     "code": "$ echo $$\n$ bash -c 'echo $$'\n$ (echo $$)",
+     "answer": "The first and third are equal, the second differs. $$ is the PID of the current shell. In the second, the single quotes stop the current shell from expanding $$; a new bash process is started and expands $$ to its own, new PID. In the third, ( ) creates a subshell, but $$ in a subshell keeps the value of the parent shell (it is expanded as the original shell's PID), so it prints the same number as the first.",
+     "rubric": [
+      "1p: 1st = 3rd, 2nd different",
+      "1p: bash -c is a new process with its own PID",
+      "1p: $$ is not updated in a ( ) subshell"
+     ],
+     "refs": [
+      "c5 s16",
+      "c4 s7"
+     ]
+    },
+    {
+     "id": "1d",
+     "points": 3,
+     "q": "What does the following print? Explain why.",
+     "code": "$ x=hello; x=bye echo $x; echo $x",
+     "answer": "It prints `hello` twice. In `x=bye echo $x` the shell first expands $x on the command line (still hello) and only then runs echo with x=bye placed in echo's environment; echo does not read its environment, it just prints its argument. The temporary assignment applies only to that command, so afterwards x is still hello. (By contrast, `x=bye bash -c 'echo $x'` would print bye.)",
+     "rubric": [
+      "1p: first echo prints hello: expansion happens before the temporary assignment takes effect",
+      "1p: second echo prints hello: VAR=value cmd does not change the current shell",
+      "1p: correct explanation of the per-command environment"
+     ],
+     "refs": [
+      "c3 s4",
+      "c5 s7",
+      "c5 s8"
+     ]
+    },
+    {
+     "id": "1e",
+     "points": 4,
+     "q": "What is `exec`? In a terminal you start a second bash with `bash` and then type `exec ls`. What happens, and what happens if you type `exec ls` directly in your login shell? Explain.",
+     "answer": "exec is a built-in that replaces the image of the current shell process with the given program, without creating a new process (same PID); when the program ends, there is no shell to return to. After `bash` then `exec ls`: the inner bash is replaced by ls, ls prints the listing and exits, and you are back at the prompt of the original (outer) shell. In the login shell, `exec ls` replaces the login shell: after the listing the session ends (the terminal closes / you are logged out; init restarts getty on a text console).",
+     "rubric": [
+      "1p: exec replaces the process image, same PID, no child",
+      "1p: nothing to return to after the program ends",
+      "1p: nested case: back to the outer shell",
+      "1p: login shell case: session ends"
+     ],
+     "refs": [
+      "c3 s10",
+      "c2 s9"
+     ]
+    }
+   ]
+  },
+  {
+   "n": 2,
+   "title": "Data storage and file systems",
+   "points": 12,
+   "parts": [
+    {
+     "id": "2a",
+     "points": 4,
+     "q": "A program opens a file and keeps it open for a long time. Meanwhile the user deletes the file (its only link), and then the power fails. What is the state of the file system on disk, and what happens at the next boot? How does a journaling file system change this?",
+     "answer": "rm removes the directory entry, but since the program still has the file open the inode is not freed (it would be freed at close). After the power failure the disk holds an inode that is allocated but has no directory entry: an inconsistency. At the next boot fsck (from /etc/fstab, pass number) scans the whole FS, finds it, puts it into lost+found and frees the inode - which can take long on a large disk. A journaling FS records each metadata update as a transaction in the log; after the crash only the log is replayed until the structures are consistent, so recovery is fast and metadata cannot stay inconsistent.",
+     "rubric": [
+      "1p: rm removes the entry; inode kept while open",
+      "1p: after the crash: inode with no directory entry = inconsistency",
+      "1p: fsck at boot, lost+found, slow full scan",
+      "1p: journaling: replay the log, fast, consistent"
+     ],
+     "refs": [
+      "c9 s18",
+      "c9 s17",
+      "c9 s19"
+     ]
+    },
+    {
+     "id": "2b",
+     "points": 4,
+     "q": "What are the limitations of hard links, and why? How do symbolic links get around them? For the commands below, say what each of `ls -l p`, `cat p` and `rm p` acts on.",
+     "code": "$ ln -s /etc/profile p\n$ ls -l p\n$ cat p\n$ rm p",
+     "answer": "Hard links are extra names for the same inode. Limits: link and file must be on the same file system (inode numbers only mean something inside one FS), and only root can hard-link directories (it could create cycles in the tree). A symbolic link is a small file that contains the path of the target as a string, so it can point to another FS or to a directory. Most commands follow (dereference) symlinks, with exceptions (lstat, remove, rename, unlink): `ls -l p` shows the attributes of the link itself (l, -> /etc/profile); `cat p` shows the content of /etc/profile; `rm p` deletes only the link, not /etc/profile.",
+     "rubric": [
+      "1p: same FS only (inode numbers are per file system)",
+      "1p: only root for directories",
+      "1p: symlink stores a path, works across FSs and for directories",
+      "1p: ls -l -> link, cat -> target, rm -> link"
+     ],
+     "refs": [
+      "c3 s17",
+      "c3 s18"
+     ]
+    },
+    {
+     "id": "2c",
+     "points": 4,
+     "q": "Write the sequence of commands that adds 1 GB of swap backed by a file (using a loop device), and explain each step.",
+     "answer": "`dd if=/dev/zero of=~/myswapfile bs=1K count=1M` creates a 1 GB file filled with zeros. `losetup --show -f ~/myswapfile` attaches it to the first free loop device and prints its name, e.g. /dev/loop0, so the file can be used as a block device. `mkswap /dev/loop0` writes the swap signature. `swapon /dev/loop0` enables it for the virtual memory system; `swapon` (or free -h, /proc/swaps) shows it is in use. To remove: swapoff /dev/loop0; losetup -d /dev/loop0.",
+     "rubric": [
+      "1p: dd to create the file",
+      "1p: losetup -f to attach a loop device",
+      "1p: mkswap",
+      "1p: swapon (+ check)"
+     ],
+     "refs": [
+      "c9 s21",
+      "c9 s9",
+      "c9 s8"
+     ]
+    }
+   ]
+  },
+  {
+   "n": 3,
+   "title": "Process control",
+   "points": 12,
+   "parts": [
+    {
+     "id": "3a",
+     "points": 4,
+     "q": "Compare an anonymous pipe, a named pipe (FIFO) and a TCP socket as communication channels: where is the channel, who synchronizes the processes, and is the communication direct or indirect?",
+     "answer": "Anonymous pipe: a buffer in the kernel memory of one machine; the kernel synchronizes reader and writer and enforces FIFO order; it links related processes that implicitly know each other (mix of direct/indirect), unidirectional. FIFO: the same kind of kernel channel but with a name in the file system, so unrelated processes that do not know each other can use it: indirect communication. TCP socket: a channel between two machines over a network; there is no shared kernel memory, so it relies on message passing and communication protocols (TCP/IP) to handle routing, loss, ordering; endpoints identified by IP address and port.",
+     "rubric": [
+      "1p: pipe: kernel memory, kernel synchronizes, related processes",
+      "1p: FIFO: named, unrelated processes, indirect",
+      "1p: TCP socket: between machines, message passing over a network",
+      "1p: protocols needed for the network case"
+     ],
+     "refs": [
+      "c11 s3",
+      "c4 s14",
+      "c3 s12"
+     ]
+    },
+    {
+     "id": "3b",
+     "points": 4,
+     "q": "Explain the behaviour of the following commands. Why does the second command block? How do you make it finish?",
+     "code": "$ mkfifo p\n$ echo hi > p",
+     "answer": "mkfifo creates a named pipe. `echo hi > p` blocks: opening a FIFO for writing waits until some process opens it for reading (and vice versa). Nothing is written to disk; the FIFO is only a meeting point in the kernel. It finishes as soon as a reader opens it, e.g. from another terminal `cat < p`, which then prints hi. That is why the course example starts the reader first: `cat < p &` then `echo hi > p`.",
+     "rubric": [
+      "1p: FIFO = named pipe, data does not go to disk",
+      "1.5p: opening for write blocks until a reader opens it",
+      "1.5p: run a reader (cat < p) to unblock; reader first"
+     ],
+     "refs": [
+      "c4 s14"
+     ]
+    },
+    {
+     "id": "3c",
+     "points": 4,
+     "q": "What does it take to turn a program into a daemon? Give the steps and explain why each one is needed.",
+     "answer": "1) Detach from the controlling terminal (run in the background, new session), so the shell's job control and terminal session management do not affect it and it does not print to the terminal. 2) Change the working directory to /, so it does not keep a file system busy (which could then not be unmounted); core files go to the cwd. 3) Close all inherited file descriptors. 4) Redirect stdin, stdout and stderr to /dev/null, so they are valid (reads give EOF, writes are discarded) and library functions using them do not fail. 5) Use syslog for messages and errors, since there is no terminal.",
+     "rubric": [
+      "1p: detach from terminal + why",
+      "1p: cd / + why (umount)",
+      "1p: close descriptors and 0,1,2 -> /dev/null + why",
+      "1p: syslog for logging"
+     ],
+     "refs": [
+      "c8 s3",
+      "c8 s4"
+     ]
+    }
+   ]
+  },
+  {
+   "n": 4,
+   "title": "Compiling, linking and debugging programs",
+   "points": 10,
+   "parts": [
+    {
+     "id": "4a",
+     "points": 4,
+     "q": "What types of libraries exist? Give the advantages and disadvantages of each.",
+     "answer": "Static libraries (libname.a, archives of objects made with ar): the code is copied into the executable at link time. + the executable is self-contained, no missing-library failures, no load-time lookup; - larger executables, each program has its own copy in memory and on disk, a library fix requires relinking every program. Dynamic/shared libraries (libname.so, built with -fpic and -shared): only stubs in the executable, the library is loaded at load or run time. + smaller executables, one copy shared in memory, update the library once for all programs; - the program depends on the library being found at run time (LD_LIBRARY_PATH, ldconfig), version conflicts, small load cost.",
+     "rubric": [
+      "1p: static (.a) defined",
+      "1p: static pros/cons",
+      "1p: dynamic (.so) defined",
+      "1p: dynamic pros/cons"
+     ],
+     "refs": [
+      "c10 s3",
+      "c10 s11",
+      "c10 s12"
+     ]
+    },
+    {
+     "id": "4b",
+     "points": 3,
+     "q": "`ldd main` prints `libhello.so => not found`. What happens when you run `./main`, and why? Give two ways to fix it.",
+     "answer": "main is a dynamically linked executable; at load time the dynamic loader looks for libhello.so in the standard directories (ldconfig cache, /lib, /usr/lib) and does not find it, so the program is not started (error: cannot open shared object file). Fixes: `LD_LIBRARY_PATH=. ./main` (or export LD_LIBRARY_PATH with the library's directory); or install the library into /usr/local/lib (or /usr/lib) and run ldconfig.",
+     "rubric": [
+      "1p: the program does not start, loader cannot find the library",
+      "1p: fix with LD_LIBRARY_PATH",
+      "1p: fix by installing + ldconfig"
+     ],
+     "refs": [
+      "c10 s12",
+      "c10 s13",
+      "c10 s4"
+     ]
+    },
+    {
+     "id": "4c",
+     "points": 3,
+     "q": "Why do you compile with `-g -O0` before debugging? What does `-Wall` do? What do you lose if you debug a program compiled without `-g`?",
+     "answer": "-g adds debugging information (symbol names, line numbers, types), so gdb can map machine code back to source lines and variables. -O0 turns off optimizations, so the code follows the source closely (no reordered or removed variables). -Wall shows all warning messages. Without -g, gdb can only work with function symbols and assembly: no source lines, `print var` and `break file:line` do not work.",
+     "rubric": [
+      "1p: -g = debugging information",
+      "1p: -O0 = no optimization, code matches source; -Wall = all warnings",
+      "1p: without -g: no lines or variable names"
+     ],
+     "refs": [
+      "c10 s14",
+      "c10 s15"
+     ]
+    }
+   ]
+  },
+  {
+   "n": 5,
+   "title": "Time management",
+   "points": 10,
+   "parts": [
+    {
+     "id": "5a",
+     "points": 4,
+     "q": "How long does each command line take, and what `real` time does each `time` report? Explain the difference.",
+     "code": "$ time -p sleep 1 | sleep 2\n$ /usr/bin/time -p sleep 1 | sleep 2",
+     "answer": "Both command lines take about 2 seconds. The first reports real ≈ 2.00: time is a bash keyword that times the whole pipeline, and a pipeline finishes when all its commands finish (sleep 2 is the longest). The second reports real ≈ 1.00: /usr/bin/time is an external program that is only the first element of the pipeline and measures only its own child, sleep 1; the pipeline still lasts 2 s because of sleep 2. In both, user and sys are ≈ 0.",
+     "rubric": [
+      "1p: both lines last ~2 s (pipeline runs in parallel)",
+      "1p: built-in time reports 2.00 (whole pipeline)",
+      "1p: /usr/bin/time reports 1.00 (only sleep 1)",
+      "1p: explanation: keyword vs external program in the pipeline"
+     ],
+     "refs": [
+      "c8 s21"
+     ]
+    },
+    {
+     "id": "5b",
+     "points": 3,
+     "q": "When does a cron job with the time specification `0 12 13 * 5` run? How can you make a job run only at noon on Friday the 13th?",
+     "answer": "When both day-of-month and day-of-week are restricted (not *), cron runs the job when EITHER matches: at 12:00 on the 13th of every month AND at 12:00 every Friday. It is not \"Friday the 13th\". For only Friday the 13th, restrict one field and test the other in the command, like the course's \"second Saturday\" example: `0 12 13 * * test $(date +\\%u) -eq 5 && cmd` (% must be escaped in crontab because it means newline).",
+     "rubric": [
+      "1.5p: OR semantics: every 13th and every Friday",
+      "1p: test with date +%u in the command",
+      "0.5p: % escaped as \\% in crontab"
+     ],
+     "refs": [
+      "c8 s14",
+      "c8 s15"
+     ]
+    },
+    {
+     "id": "5c",
+     "points": 3,
+     "q": "Your laptop is always off at night, so the cron job at 03:00 never runs. What is the solution? Explain the meaning of the fields in the line below.",
+     "code": "7   10   weekly.backup   /usr/local/bin/backup.sh",
+     "answer": "Use anacron: it does not assume the computer runs all the time; periods are in days. Fields: 7 = period in days; 10 = delay in minutes after anacron starts; weekly.backup = job identifier; the rest is the command. anacron checks whether the job ran in the last 7 days (date saved in /var/spool/anacron/weekly.backup); if not, it runs it 10 minutes after start, then saves the date. Output is mailed to root or $MAILTO.",
+     "rubric": [
+      "1p: anacron, does not require the machine to be always on",
+      "1p: fields: period days, delay minutes, job id, command",
+      "1p: timestamp file in /var/spool/anacron decides if it is due"
+     ],
+     "refs": [
+      "c8 s16"
+     ]
+    }
+   ]
+  },
+  {
+   "n": 6,
+   "title": "Computer networks",
+   "points": 10,
+   "parts": [
+    {
+     "id": "6a",
+     "points": 4,
+     "q": "Interpret the connection `<TCP,192.168.1.6:4444,193.226.51.6:80>`. Which side is the client and which the server? What service is used? Why 4444? What kind of address is 192.168.1.6?",
+     "answer": "It is a TCP connection between two endpoints (IP address, port). 193.226.51.6:80 is the server (port 80 = HTTP, a well-known port listed in /etc/services; this is fmi.unibuc.ro). 192.168.1.6:4444 is the client: the client port only identifies the client process and is usually chosen arbitrarily (ephemeral) by the OS. 192.168.x.x is a private, non-routable IPv4 address, used inside a local network.",
+     "rubric": [
+      "1p: two endpoints, TCP",
+      "1p: server = :80, HTTP, well-known port",
+      "1p: client port identifies the client process, arbitrary",
+      "1p: 192.168.1.6 is private / non-routable"
+     ],
+     "refs": [
+      "c11 s12",
+      "c11 s8",
+      "c11 s16"
+     ]
+    },
+    {
+     "id": "6b",
+     "points": 3,
+     "q": "Why do servers usually have configuration files, while clients only take command-line parameters? What is inetd/xinetd?",
+     "answer": "The difference comes from complexity: a server is long-running, serves many clients and needs a lot of settings (ports, access rules, resources), so it reads configuration files; a client does a single request and needs only a few parameters (host, port). inetd/xinetd is the Internet superserver: one daemon that listens on many ports and starts the right service (echo, daytime, time...) when a request arrives; its services are configured in /etc/xinetd.d and controlled with service/systemctl.",
+     "rubric": [
+      "1p: complexity difference server vs client",
+      "1p: superserver multiplexes several services",
+      "1p: configuration in /etc/xinetd.d"
+     ],
+     "refs": [
+      "c11 s15"
+     ]
+    },
+    {
+     "id": "6c",
+     "points": 3,
+     "q": "A sender writes two messages of 100 bytes each to a socket, and the receiver asks to read up to 200 bytes. What can it get with TCP, and what with UDP? Explain.",
+     "answer": "TCP has byte-stream semantics, like a pipe: message boundaries are not kept, so a read may return 200 bytes (both messages together), or fewer (e.g. 100, or 150), and the receiver has to split them itself; the bytes always arrive complete and in order. UDP is datagram-based: each read returns exactly one whole datagram, so it gets the first 100-byte message (if it was not lost); the second needs another read, and datagrams may be lost or reordered.",
+     "rubric": [
+      "1.5p: TCP: byte stream, any split, in order, no boundaries",
+      "1.5p: UDP: one whole datagram per read, may be lost/reordered"
+     ],
+     "refs": [
+      "c11 s13",
+      "c11 s14"
+     ]
+    }
+   ]
+  }
+ ]
+}

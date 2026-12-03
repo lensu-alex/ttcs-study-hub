@@ -1,0 +1,368 @@
+{
+ "id": "exam02",
+ "title": "Practice exam 2",
+ "focus": "Adds OS services and system services; heavy on job control, functions and crontab traps.",
+ "minutes": 80,
+ "total": 70,
+ "subjects": [
+  {
+   "n": 1,
+   "title": "Operating system services",
+   "points": 8,
+   "parts": [
+    {
+     "id": "1a",
+     "points": 4,
+     "q": "Give 4 examples of user-assistance services provided by the operating system and briefly explain what they do.",
+     "answer": "Any four of: user interface (CLI, GUI, touchscreen, batch); program execution (load a program into memory, run it, end it normally or abnormally with an error indication); I/O operations (a running program can request I/O on files or devices, which it cannot do directly); file-system manipulation (create, delete, read, write, search files and directories, list information, manage permissions); communication (processes exchange information on the same computer or over a network, through shared memory or message passing); error detection (the OS watches for errors in the CPU, memory, I/O devices or user programs and takes the right action; debugging facilities).",
+     "rubric": [
+      "1p: first service + explanation",
+      "1p: second service + explanation",
+      "1p: third service + explanation",
+      "1p: fourth service + explanation"
+     ],
+     "refs": [
+      "c1 s10",
+      "c1 s11"
+     ]
+    },
+    {
+     "id": "1b",
+     "points": 2,
+     "q": "Give 2 examples of operating system services that ensure efficient operation of the computer when resources are shared.",
+     "answer": "Any two of: resource allocation (CPU cycles, main memory, file storage, I/O devices divided among concurrent users/programs); logging / accounting (keeping track of which users use how much of which resources); protection and security (all access to resources is controlled, concurrent processes must not interfere; authentication of users against outside access).",
+     "rubric": [
+      "1p: first service explained",
+      "1p: second service explained"
+     ],
+     "refs": [
+      "c1 s12"
+     ]
+    },
+    {
+     "id": "1c",
+     "points": 2,
+     "q": "What is the kernel of an operating system, and how does it differ from system programs and application programs?",
+     "answer": "The kernel is \"the program that runs continuously on the computer\": it stays resident in memory, controls the hardware and provides services through system calls. System programs are shipped with the OS but are not part of the kernel (e.g. the shell, ls, login). Application programs are any programs not associated with the OS (browsers, compilers, games). Modern OSs also include middleware: frameworks giving extra services to developers (databases, multimedia, graphics).",
+     "rubric": [
+      "1p: kernel = always-running, resident core, controls the hardware",
+      "1p: system programs (shipped, outside the kernel) vs applications (not part of the OS)"
+     ],
+     "refs": [
+      "c1 s9"
+     ]
+    }
+   ]
+  },
+  {
+   "n": 2,
+   "title": "The command interpreter (shell)",
+   "points": 16,
+   "parts": [
+    {
+     "id": "2a",
+     "points": 2,
+     "q": "What do the following commands print? How can you put an environment variable in the environment of a single command launched from bash, without adding it to the environment the shell exports to all the commands it runs?",
+     "code": "$ X=5 bash -c 'echo $X'\n$ echo \"[$X]\"",
+     "answer": "Output: `5` then `[]`. Writing the assignment in front of the command, `X=5 cmd`, places X=5 only in the environment of that process (here a child bash that prints it). The interactive shell itself never gets X, so `echo \"[$X]\"` prints empty brackets. (Alternatively `env X=5 cmd`.) By contrast, `export X=5` would mark X for every command launched afterwards.",
+     "rubric": [
+      "1p: output 5 then [] with the reason",
+      "1p: VAR=value cmd (or env VAR=value cmd) affects only that command, unlike export"
+     ],
+     "refs": [
+      "c3 s4",
+      "c3 s5",
+      "c5 s7"
+     ]
+    },
+    {
+     "id": "2b",
+     "points": 4,
+     "q": "What does the concept of job control in the shell mean? Explain the sequence below: what is the state of each job after `bg`, and what does `jobs` print?",
+     "code": "$ sleep 100 &\n$ sleep 200\n^Z\n$ bg\n$ jobs",
+     "answer": "Job control lets the shell manage two categories of programs: foreground jobs (have read/write access to the terminal, the shell waits for them) and background jobs (started with `&`, the shell returns the prompt immediately). A foreground job can be suspended with Ctrl-z (signal SIGTSTP) and then resumed in the foreground (`fg %n`) or background (`bg %n`); `jobs` lists them; `kill %n` ends job n.\nHere: `sleep 100 &` is job [1], running in the background. `sleep 200` runs in the foreground; Ctrl-z suspends it → job [2] Stopped, it becomes the current job (+). `bg` (no argument = current job) resumes job 2 in the background. `jobs` then shows both running: `[1]- Running sleep 100 &` and `[2]+ Running sleep 200 &`. Typing `fg %1` would bring sleep 100 back to the foreground and the shell would wait for it.",
+     "rubric": [
+      "1.5p: foreground vs background, & , Ctrl-z = SIGTSTP suspends",
+      "1p: fg / bg / jobs / kill %n",
+      "1.5p: correct analysis: job 2 stopped by ^Z, resumed in background by bg, jobs shows both Running"
+     ],
+     "refs": [
+      "c3 s8",
+      "c4 s18"
+     ]
+    },
+    {
+     "id": "2c",
+     "points": 3,
+     "q": "What does the following sequence print? Explain how the function's two results reach the caller.",
+     "code": "$ f() { echo out; return 3; }\n$ v=$(f); echo \"$v $?\"",
+     "answer": "It prints `out 3`. The function returns two things in two different ways: what it writes on stdout (`out`) is captured by the command substitution `$(f)` and stored in v; the value of `return 3` becomes its exit status. The exit status of an assignment that contains a command substitution is the status of that substitution, so `$?` is 3 when `echo` expands its argument.",
+     "rubric": [
+      "1p: output 'out 3'",
+      "1p: stdout captured by $( )",
+      "1p: return value → exit status in $?"
+     ],
+     "refs": [
+      "c5 s34",
+      "c5 s39",
+      "c5 s8"
+     ]
+    },
+    {
+     "id": "2d",
+     "points": 3,
+     "q": "What do the two command lines below display? Explain.",
+     "code": "$ a=1; echo 7 | read a; echo \"a=$a\"\n$ v=1; { v=2; }; ( v=3 ); echo $v",
+     "answer": "Line 1 prints `a=1`. In a pipeline every command runs in its own process (a child of the shell, in parallel); `read a` sets a in that child, which disappears when the pipeline ends. The shell's a is unchanged.\nLine 2 prints `2`. `{ v=2; }` is a group executed in the current shell, so it changes v; `( v=3 )` runs in a subshell (a child process), so its change is lost.",
+     "rubric": [
+      "1.5p: a=1 because the pipeline element runs in a separate process",
+      "1.5p: 2 because { } runs in the current shell and ( ) in a subshell"
+     ],
+     "refs": [
+      "c3 s7",
+      "c5 s11",
+      "c5 s40"
+     ]
+    },
+    {
+     "id": "2e",
+     "points": 4,
+     "q": "You add `alias ll='ls -l'` at the end of `~/.bashrc`, but `ll` does not work in the terminal that is already open. Why, and how can you make it work without opening a new terminal? Which bash configuration files are read at login, which every time a terminal is opened, and which at logout?",
+     "answer": "~/.bashrc (the run-commands file) is only read when a new shell/terminal starts; the running shell read it before you changed it. Run `source ~/.bashrc` (or `. ~/.bashrc`) to execute it in the current shell.\nAt login: /etc/profile (system-wide), then the first of ~/.bash_profile, ~/.bash_login, ~/.profile. For each new terminal: ~/.bashrc. At logout (exit or Ctrl-d): ~/.bash_logout. Command history is saved in ~/.bash_history.",
+     "rubric": [
+      "1p: .bashrc read only at shell start, the current shell has the old version",
+      "1p: source ~/.bashrc / . ~/.bashrc",
+      "1.5p: login files /etc/profile, ~/.profile/.bash_profile; ~/.bashrc per terminal",
+      "0.5p: ~/.bash_logout at exit"
+     ],
+     "refs": [
+      "c3 s6"
+     ]
+    }
+   ]
+  },
+  {
+   "n": 3,
+   "title": "Process control",
+   "points": 14,
+   "parts": [
+    {
+     "id": "3a",
+     "points": 4,
+     "q": "What is a Unix signal? Name three sources of signals and give three examples of signals generated by the kernel, with the event that causes each one.",
+     "answer": "A signal is an asynchronous notification sent to a process about the occurrence of an event, the software equivalent of an exception. Sent between processes or by the kernel to a process.\nSources: the system call kill(pid, sig); the kill command (`kill -TERM pid`); the keyboard (Ctrl-c, Ctrl-z, DEL); hardware/software events detected by the kernel.\nKernel examples: SIGCHLD to the parent when a child terminates; SIGFPE for a division by zero; SIGSEGV for an illegal memory access.",
+     "rubric": [
+      "1p: definition: asynchronous notification, like a software exception",
+      "1.5p: three sources (kill(), kill command, keyboard, kernel events)",
+      "1.5p: SIGCHLD, SIGFPE, SIGSEGV with their events"
+     ],
+     "refs": [
+      "c4 s15"
+     ]
+    },
+    {
+     "id": "3b",
+     "points": 4,
+     "q": "How are Unix signals handled? What happens when you press Ctrl-c in front of a process that catches SIGINT? Which signals cannot be caught?",
+     "answer": "The reaction depends on the signal and on the program's disposition: 1) the signal is ignored (for events with no major consequences); 2) the default action: the process is terminated (\"killed\"); 3) the program catches it: a handler routine it installed runs. Ctrl-c sends SIGINT; if the process catches SIGINT, its handler runs and the process does not die automatically. SIGKILL and SIGSTOP cannot be caught (or ignored): `kill -KILL pid` / `kill -9 pid` always terminates the program.",
+     "rubric": [
+      "2p: three dispositions: ignore, terminate (default), catch with a handler",
+      "1p: Ctrl-c → SIGINT → handler runs, process does not die",
+      "1p: SIGKILL, SIGSTOP cannot be caught"
+     ],
+     "refs": [
+      "c4 s16",
+      "c4 s18"
+     ]
+    },
+    {
+     "id": "3c",
+     "points": 3,
+     "q": "What is the difference between an anonymous pipe and a named pipe (FIFO)? In the example below, why does the second command hang, and what makes it continue?",
+     "code": "$ mkfifo myfifo\n$ echo hello > myfifo",
+     "answer": "Anonymous pipe (`|`): created by the shell between related processes that implicitly know each other; unidirectional; no name on disk. Named pipe (FIFO): a special file with a name in the file system, created with `mkfifo` or `mknod name p`; unrelated processes communicate through it without knowing each other (indirect communication); data is read in FIFO order.\nThe `echo` hangs because opening a FIFO for writing blocks until some process opens it for reading. Running `cat < myfifo` (e.g. in another terminal) lets the writer continue; cat prints `hello`.",
+     "rubric": [
+      "1.5p: anonymous: related processes, no name, unidirectional; FIFO: named special file, unrelated processes",
+      "1.5p: writer blocks until a reader opens the FIFO; cat < myfifo unblocks it"
+     ],
+     "refs": [
+      "c4 s14",
+      "c3 s12"
+     ]
+    },
+    {
+     "id": "3d",
+     "points": 3,
+     "q": "What are the two models of inter-process communication (IPC)? Compare them.",
+     "answer": "Shared memory: the processes share a memory region and read/write it directly; fast (no kernel involvement after setup) but the processes must synchronise access themselves. Message passing: processes exchange messages with send/receive through the kernel, without shared variables; simpler to synchronise, works also between machines in a network, but each message costs a system call/copy (slower for large data). Cooperating processes need IPC for information sharing, computation speed-up, modularity, convenience.",
+     "rubric": [
+      "1p: shared memory described",
+      "1p: message passing described (send/receive, no shared variables)",
+      "1p: comparison (speed vs synchronisation / network)"
+     ],
+     "refs": [
+      "c4 s9",
+      "c4 s10",
+      "c4 s11"
+     ]
+    }
+   ]
+  },
+  {
+   "n": 4,
+   "title": "Compiling, linking and debugging programs",
+   "points": 10,
+   "parts": [
+    {
+     "id": "4a",
+     "points": 3,
+     "q": "Describe the path from a C source file to an executable. What is the difference between a static and a dynamic executable?",
+     "answer": "Source (.c) → the compiler translates it into machine code → object file (.o, with `cc -c`) → the linker combines the objects with libraries → executable (default a.out, or `-o name`). Static executable: all objects and libraries are included in the file. Dynamic executable: contains only its own code and data plus stubs for library calls; the libraries stay in separate files and are loaded when needed.",
+     "rubric": [
+      "1.5p: source → compiler → object → linker (+ libraries) → executable",
+      "1.5p: static (everything included) vs dynamic (stubs, separate libraries)"
+     ],
+     "refs": [
+      "c10 s3",
+      "c10 s8"
+     ]
+    },
+    {
+     "id": "4b",
+     "points": 4,
+     "q": "How are the library dependencies of a dynamic executable resolved at load time, and how at run time?",
+     "answer": "Load time: the OS loads the executable; before it starts, all libraries it uses are looked up and loaded; if one is missing, the executable is removed from memory and not run.\nRun time (on demand): only the libraries strictly needed to start are loaded; when a function from another library is first needed, execution stops, the library is looked up and loaded into memory, then execution resumes where it left off; if a library cannot be found at any point, the program is aborted.",
+     "rubric": [
+      "2p: load time: all libraries before start, abort if one missing",
+      "2p: run time: lazy, stop–find–load–resume, abort if not found"
+     ],
+     "refs": [
+      "c10 s4",
+      "c10 s5"
+     ]
+    },
+    {
+     "id": "4c",
+     "points": 3,
+     "q": "You build and run a program as shown. Explain the error and give two ways to fix it. How can you check the program's dependencies?",
+     "code": "$ gcc -c hello.c -fpic\n$ gcc -shared -o libhello.so hello.o\n$ gcc -o main main.c -L. -lhello\n$ ./main\n./main: error while loading shared libraries: libhello.so: cannot open shared object file: No such file or directory",
+     "answer": "The program was linked against the shared library libhello.so in the current directory (`-L.`), but at run time the dynamic loader looks only in its standard directories (/lib, /usr/lib, ... known through ldconfig) and LD_LIBRARY_PATH; `.` is not among them.\nFixes: `LD_LIBRARY_PATH=. ./main` (or `export LD_LIBRARY_PATH=.`); or copy libhello.so to a system library directory (e.g. /usr/local/lib) and run `ldconfig`. (Linking statically with libhello.a also works.) Check dependencies with `ldd main`.",
+     "rubric": [
+      "1p: loader does not search the current directory",
+      "1.5p: LD_LIBRARY_PATH=. or install in /usr/lib + ldconfig",
+      "0.5p: ldd main"
+     ],
+     "refs": [
+      "c10 s12",
+      "c10 s13",
+      "c10 s10"
+     ]
+    }
+   ]
+  },
+  {
+   "n": 5,
+   "title": "System services",
+   "points": 10,
+   "parts": [
+    {
+     "id": "5a",
+     "points": 3,
+     "q": "What are system services? Which standard operations can be performed on them?",
+     "answer": "System programs started when the OS boots (technically processes started by init): either servers/daemons or programs that help the system work and provide the execution environment for user programs. They provide services directly (daemons) or indirectly. They usually run as long as the system is up (possibly restarted automatically on errors) and are configured per runlevel. Standard operations: start, stop, reload the configuration, show status (and restart).",
+     "rubric": [
+      "1.5p: programs started at boot by init, daemons/servers, run while the system is up",
+      "0.5p: configured per runlevel",
+      "1p: start, stop, reload, status"
+     ],
+     "refs": [
+      "c7 s5"
+     ]
+    },
+    {
+     "id": "5b",
+     "points": 4,
+     "q": "In `/etc/rc3.d` you find `S02ssh` and `K01apache2`. What are these files, how are they related to `/etc/init.d`, and technically how would you stop ssh from being started in runlevel 3? (Not the `service` command, the mechanism behind it.)",
+     "answer": "System V: one rc directory per runlevel (/etc/rc0.d … /etc/rc6.d, rcS.d). Each contains symbolic links to the service scripts in /etc/init.d. When entering runlevel 3, init runs the links in /etc/rc3.d in lexicographic order: names starting with S + two digits are started (`script start`), names starting with K + two digits are stopped/killed (`script stop`); the digits give the order. So S02ssh starts ssh, K01apache2 stops apache2. To disable ssh in runlevel 3, rename the link so it starts with K: e.g. `mv S02ssh K01ssh` (or `ln -s ../init.d/ssh K01ssh` and remove the S link). Enabling = an S link. Tools like update-rc.d/chkconfig just automate this.",
+     "rubric": [
+      "1p: symbolic links in /etc/rcN.d to scripts in /etc/init.d",
+      "1.5p: S = start, K = stop/kill, two digits + lexicographic order",
+      "1.5p: disable = rename the link to K.. (enable = S..)"
+     ],
+     "refs": [
+      "c7 s6",
+      "c7 s7",
+      "c7 s9"
+     ]
+    },
+    {
+     "id": "5c",
+     "points": 3,
+     "q": "Explain the sections of a systemd unit file and the meaning of the lines `After=network.target`, `Restart=on-failure` and `WantedBy=multi-user.target`.",
+     "answer": "[Unit]: description and ordering/timing of activation. [Service] (specific to service units): how the service is started, stopped, reloaded (ExecStart, ExecReload, ...). [Install]: dependencies used when the unit is enabled. `After=network.target`: start this unit only after the network target. `Restart=on-failure`: systemd restarts the service automatically if it ends abnormally. `WantedBy=multi-user.target`: `systemctl enable` makes multi-user.target want this unit, so it starts when booting into the multi-user (runlevel 3-like) target.",
+     "rubric": [
+      "1p: three sections [Unit], [Service], [Install]",
+      "2p: meaning of the three lines"
+     ],
+     "refs": [
+      "c7 s16",
+      "c7 s17",
+      "c7 s15"
+     ]
+    }
+   ]
+  },
+  {
+   "n": 6,
+   "title": "Time management",
+   "points": 12,
+   "parts": [
+    {
+     "id": "6a",
+     "points": 4,
+     "q": "Write the crontab time specification for: (1) a task that runs at 7:30 and at 19:30 on the 1st and 15th of each month, only from January to June; (2) a task that runs every 10 minutes between 8:00 and 11:59, Monday to Friday. Only the time specification is needed, not the whole crontab line.",
+     "answer": "Field order: minute hour day-of-month month day-of-week.\n(1) `30 7,19 1,15 1-6 *`\n(2) `*/10 8-11 * * 1-5` (equivalently `0-59/10 8-11 * * mon-fri`).",
+     "rubric": [
+      "2p: 30 7,19 1,15 1-6 *",
+      "2p: */10 8-11 * * 1-5"
+     ],
+     "refs": [
+      "c8 s14",
+      "c8 s15"
+     ]
+    },
+    {
+     "id": "6b",
+     "points": 4,
+     "q": "An administrator wants a backup to run at 4:00 on the second Saturday of every month and writes the line below. What does it actually do? Write a version that works.",
+     "code": "0 4 8-14 * 6 /usr/local/bin/backup",
+     "answer": "When both the day-of-month and the day-of-week fields are restricted (neither is `*`), cron runs the command when EITHER matches. So this runs at 04:00 on every day from the 8th to the 14th AND on every Saturday of the month. The second Saturday is always between the 8th and the 14th, so keep the day range and test the weekday in the command: `0 4 8-14 * * test $(date +\\%u) -eq 6 && /usr/local/bin/backup` (`date +%u` gives 1–7, Saturday = 6). The `%` must be escaped with `\\`, because an unescaped `%` in a crontab command means newline (the rest goes to stdin).",
+     "rubric": [
+      "1.5p: runs on days 8–14 OR every Saturday (OR semantics)",
+      "1.5p: correct fix with day range + date test",
+      "1p: % must be escaped as \\% in crontab"
+     ],
+     "refs": [
+      "c8 s14",
+      "c8 s15"
+     ]
+    },
+    {
+     "id": "6c",
+     "points": 4,
+     "q": "Why is the anacron service needed and how does it work? Explain the anacrontab line below.",
+     "code": "7   10   weekly.backup   /usr/local/bin/backup",
+     "answer": "cron assumes the computer runs all the time: a job whose time passes while the machine is off is simply skipped. anacron runs commands periodically with a frequency in days and does not assume the system runs continuously. Jobs are in /etc/anacrontab, line format `<period in days> <delay in minutes> <job id> <command>`. It checks whether the job ran during the last period; if not, it runs it after the delay; when it finishes, the date (without the time) is saved in a file in /var/spool/anacron for that job. Output is mailed to root or $MAILTO.\nThe line: every 7 days; if the job has not run in the last 7 days, start it 10 minutes after anacron starts; job id `weekly.backup`; command `/usr/local/bin/backup`.",
+     "rubric": [
+      "1p: cron misses jobs when the machine is off; anacron does not assume it runs continuously",
+      "1.5p: format + check last run, run after delay, timestamp in /var/spool/anacron",
+      "1.5p: correct reading of the example line"
+     ],
+     "refs": [
+      "c8 s16"
+     ]
+    }
+   ]
+  }
+ ]
+}

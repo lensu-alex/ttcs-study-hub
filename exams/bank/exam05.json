@@ -1,0 +1,361 @@
+{
+ "id": "exam05",
+ "title": "Practice exam 5",
+ "focus": "Networks get a full subject; plus OS basics, redirection order, pipelines and inodes / NFS / mounts.",
+ "minutes": 80,
+ "total": 70,
+ "subjects": [
+  {
+   "n": 1,
+   "title": "Operating system services",
+   "points": 10,
+   "parts": [
+    {
+     "id": "1a",
+     "points": 3,
+     "q": "What is an operating system and what are its objectives? Give an example of a software abstraction it defines.",
+     "answer": "A program that acts as an intermediary between the user and the computer hardware. Objectives: execute user programs and make solving the user's problems easier; make the computer convenient to use; use the hardware efficiently. It defines software abstractions, e.g. we work with files instead of disk blocks, and with network connections instead of bit strings handled by network adapters (also processes instead of raw CPU/memory).",
+     "rubric": [
+      "1p: intermediary between user and hardware",
+      "1p: objectives: run programs/convenience, efficient use of hardware",
+      "1p: abstraction example (files vs disk blocks, connections vs bits)"
+     ],
+     "refs": [
+      "c1 s7"
+     ]
+    },
+    {
+     "id": "1b",
+     "points": 3,
+     "q": "What an operating system does depends on the point of view. Explain how the expectations differ for a personal computer user, a large shared computer, a mobile device and an embedded system.",
+     "answer": "PC user: wants ease of use and performance, does not care about resource utilisation. Large shared computers (servers, supercomputers): the OS is a resource allocator and control program that must satisfy all users, use hardware efficiently and control program execution. Workstations: dedicated resources but often use shared servers. Mobile devices: limited resources, optimised for usability and battery life (touchscreen, speech recognition). Embedded systems (industrial equipment, cars): little or no user interface, run mostly without user intervention.",
+     "rubric": [
+      "0.5p: PC user: ease of use",
+      "1p: shared systems: resource allocator / control program",
+      "1p: mobile: limited resources, battery, usability",
+      "0.5p: embedded: no interface, no intervention"
+     ],
+     "refs": [
+      "c1 s8"
+     ]
+    },
+    {
+     "id": "1c",
+     "points": 4,
+     "q": "Describe the steps needed to build and install a new Linux kernel from source.",
+     "answer": "Download the source code (kernel.org); configure the kernel with `make menuconfig`; compile it with `make`, which produces the kernel image vmlinuz; compile the modules (`make modules`) and install them (`make modules_install`); install the new kernel on the system with `make install` (copies it to /boot and updates the boot loader, e.g. GRUB); reboot and choose the new kernel in the boot loader, so the computer boots under its control.",
+     "rubric": [
+      "0.5p: download sources",
+      "1p: make menuconfig",
+      "1p: make → vmlinuz, modules",
+      "1p: make install",
+      "0.5p: reboot with the boot loader"
+     ],
+     "refs": [
+      "c1 s14",
+      "c1 s15",
+      "c2 s3"
+     ]
+    }
+   ]
+  },
+  {
+   "n": 2,
+   "title": "The command interpreter (shell)",
+   "points": 16,
+   "parts": [
+    {
+     "id": "2a",
+     "points": 4,
+     "q": "Assume `/etc/passwd` exists and `/nope` does not. What appears on the screen and what ends up in `out` and `out2`? Explain.",
+     "code": "$ ls /etc/passwd /nope 2>&1 > out\n$ ls /etc/passwd /nope > out2 2>&1",
+     "answer": "Redirections are processed left to right. Line 1: `2>&1` first makes stderr point where stdout currently points (the terminal), then `> out` moves only stdout to the file. So the error `ls: cannot access '/nope': No such file or directory` appears on the screen and `out` contains `/etc/passwd`.\nLine 2: `> out2` first sends stdout to out2, then `2>&1` makes stderr a copy of it, so nothing appears on screen and out2 contains both the error line and `/etc/passwd`.",
+     "rubric": [
+      "1p: left-to-right processing of redirections",
+      "1.5p: line 1: error on screen, only /etc/passwd in out",
+      "1.5p: line 2: nothing on screen, both lines in out2"
+     ],
+     "refs": [
+      "c2 s20",
+      "c2 s21"
+     ]
+    },
+    {
+     "id": "2b",
+     "points": 4,
+     "q": "What does each line display? Explain.",
+     "code": "$ false | true; echo $?\n$ true | false; echo $?\n$ ls /nonexistent | wc -l\n$ ls /nonexistent |& wc -l",
+     "answer": "1) `0`: the exit status of a pipeline is that of its last command (true).\n2) `1`: last command false.\n3) The error message from ls appears on the screen (stderr is not piped) and wc prints `0`: no line went through the pipe.\n4) `1`: `|&` is `2>&1 |`, so the error line goes through the pipe and is counted; nothing else is shown.",
+     "rubric": [
+      "1p: 0",
+      "1p: 1",
+      "1p: error on screen + 0 (stderr not in the pipe)",
+      "1p: 1 (|& pipes stderr too)"
+     ],
+     "refs": [
+      "c3 s7",
+      "c5 s11",
+      "c2 s20"
+     ]
+    },
+    {
+     "id": "2c",
+     "points": 3,
+     "q": "Explain what happens when the command below is typed at the prompt. What are PS1 and PS2?",
+     "code": "$ cat << EOF >> out\n> one more line\n> EOF",
+     "answer": "`<< EOF` is a here-document: the shell reads the following lines from the keyboard until a line containing only the marker EOF, and gives them to cat as stdin; `>> out` appends cat's output to the end of the file out (creating it if needed). While it reads the document the shell shows the continuation prompt `> `. PS1 is the primary prompt variable (usually `$` for users, `#` for root); PS2 is the continuation prompt, usually `>`.",
+     "rubric": [
+      "1p: here-document until EOF on stdin",
+      "1p: >> appends to out",
+      "1p: PS1 primary prompt, PS2 continuation >"
+     ],
+     "refs": [
+      "c2 s21",
+      "c3 s3"
+     ]
+    },
+    {
+     "id": "2d",
+     "points": 3,
+     "q": "What do the commands display? Explain the difference between a local shell variable and an environment variable, and name two ways to list the environment.",
+     "code": "$ V=2\n$ bash -c 'echo \"<$V>\"'\n$ export V\n$ bash -c 'echo \"<$V>\"'",
+     "answer": "First `<>`, then `<2>`. A local variable (`V=2`) exists only in the current shell; child processes (here a new bash) do not receive it. `export V` marks it as an environment variable, and the shell passes environment variables to every child it starts, so the second child sees V=2. List the environment with `env` or `printenv` (in a C program: the third parameter of main, `envp`).",
+     "rubric": [
+      "1p: outputs <> then <2>",
+      "1p: local only in current shell vs environment passed to children (export)",
+      "1p: env / printenv (or envp)"
+     ],
+     "refs": [
+      "c5 s5",
+      "c5 s6",
+      "c5 s7",
+      "c3 s5"
+     ]
+    },
+    {
+     "id": "2e",
+     "points": 2,
+     "q": "`ls -l /usr/bin/passwd` shows `-rwsr-xr-x 1 root root ...`. What does the `s` mean and why is it needed here?",
+     "answer": "`s` in the owner's execute position = the set-UID bit (with x). While the program runs, the effective UID of the process becomes that of the file's owner, root. passwd needs it to write /etc/shadow, which only root may modify, when an ordinary user changes their password.",
+     "rubric": [
+      "1p: s = set-UID, effective UID = owner (root) during execution",
+      "1p: needed to write /etc/shadow"
+     ],
+     "refs": [
+      "c3 s14",
+      "c3 s15"
+     ]
+    }
+   ]
+  },
+  {
+   "n": 3,
+   "title": "Data storage and file systems",
+   "points": 16,
+   "parts": [
+    {
+     "id": "3a",
+     "points": 4,
+     "q": "What is an inode and what does it contain? What is a hard link, and what limitations of hard links do symbolic links work around?",
+     "answer": "The file system converts a file name into an internal kernel structure, the inode. It holds the metadata: owner, permissions, size, dates of last access/modification, link count, and the access structure (disk block addresses of the data); not the name. A hard link is another directory entry (name) pointing to the same inode (`ln src dst`); the file is deleted when its last link is removed. Limitations: a hard link must be on the same file system as the file, and only root can hard-link directories. A symbolic link (`ln -s`) is a file containing the path of the target, so it can cross file systems and point to directories (but it breaks if the target is removed).",
+     "rubric": [
+      "1.5p: inode = metadata + block addresses (not the name)",
+      "1p: hard link = another name for the same inode, deleted at last link",
+      "1.5p: limitations (same FS, directories only root) and how symlinks avoid them"
+     ],
+     "refs": [
+      "c9 s11",
+      "c3 s17",
+      "c3 s18"
+     ]
+    },
+    {
+     "id": "3b",
+     "points": 4,
+     "q": "Explain fields 3–6 of the two `/etc/fstab` lines below. What happens to each of them at boot?",
+     "code": "/dev/sr0                                   /media/cdrom  iso9660  noauto,user,ro  0  0\nUUID=8c1e2d34-0a6b-4f6e-b1c2-9d7a3e5f1b20  /             ext4     defaults        0  1",
+     "answer": "Field 3 = file system type: iso9660 (CD) and ext4. Field 4 = mount options: `noauto` = not mounted by `mount -a`, so not at boot; `user` = an ordinary user may mount it; `ro` = read-only; `defaults` = rw, suid, dev, exec, auto, nouser, async. Field 5 = dump/backup flag, 0 = no backup. Field 6 = fsck pass number: 0 = never checked at boot; 1 = checked first (root must be 1, other FSs 2).\nAt boot (equivalent of `mount -a`, plus systemd mount units) the root ext4 FS is checked by fsck first and mounted; the CD-ROM is not mounted, a user can mount it later with `mount /media/cdrom`.",
+     "rubric": [
+      "0.5p: field 3 type",
+      "1.5p: field 4 options noauto/user/ro/defaults",
+      "0.5p: field 5 dump",
+      "1p: field 6 fsck order 0/1/2",
+      "0.5p: effect at boot"
+     ],
+     "refs": [
+      "c9 s13",
+      "c9 s14",
+      "c9 s15"
+     ]
+    },
+    {
+     "id": "3c",
+     "points": 4,
+     "q": "How does a distributed file system such as NFS (Network File System) work? Explain the role of RPC (Remote Procedure Call), the stubs, and marshalling.",
+     "answer": "Client-server, message passing: the NFS server exports (part of) its local file system, usually a directory, to remote machines; the NFS client is the intermediary between the server and the local VFS, mounted e.g. `mount -t nfs fmi.unibuc.ro:/home /home`. NFS is built on RPC: remote procedures are executed as if they were local. A local call (e.g. read) goes to a client stub, which contacts the server stub that executes the real procedure remotely. Parameters and results are converted between the local data format and a network format (XDR, ASN.1): marshalling and unmarshalling.",
+     "rubric": [
+      "1p: client-server, server exports a directory, client under VFS, mount -t nfs",
+      "1p: RPC = remote procedure executed as if local",
+      "1p: client stub / server stub",
+      "1p: marshalling/unmarshalling (XDR)"
+     ],
+     "refs": [
+      "c9 s23"
+     ]
+    },
+    {
+     "id": "3d",
+     "points": 4,
+     "q": "What is the VFS (Virtual Filesystem Switch) and what does the mount operation do? After `mount -t ext4 /dev/sdb1 /mnt`, what happens to the files that were in `/mnt` before? Why can a file system sometimes not be unmounted?",
+     "answer": "The VFS lets the OS integrate file systems of different formats (ext4, ntfs, vfat, nfs, ...) into one directory tree with a uniform interface. mount attaches a formatted device's FS to a directory, the mount point; the active mounts are listed by `mount`, /etc/mtab or /proc/mounts. The files previously in /mnt are hidden (not deleted) while the FS is mounted there and reappear after `umount /mnt`. umount fails if the FS is busy, e.g. a process has open files there or its current working directory is inside it (this is why daemons chdir to /).",
+     "rubric": [
+      "1p: VFS: different FS formats in one hierarchy",
+      "1p: mount attaches FS to mount point, /proc/mounts",
+      "1p: old contents hidden, not lost",
+      "1p: busy FS (open files / cwd) cannot be unmounted"
+     ],
+     "refs": [
+      "c9 s12",
+      "c2 s18",
+      "c8 s4"
+     ]
+    }
+   ]
+  },
+  {
+   "n": 4,
+   "title": "Process control",
+   "points": 14,
+   "parts": [
+    {
+     "id": "4a",
+     "points": 3,
+     "q": "What is the state of a process at a given moment? Why do we say that execution within a process is sequential?",
+     "answer": "The process is the program's image in memory plus its execution state at a given moment: the CPU registers (including the program counter that says which instruction comes next) and the values of the program's variables (data, stack, heap). Execution is sequential because a single process executes one instruction after another along one flow of control: there is no parallel execution of instructions inside one process; parallelism comes from several processes.",
+     "rubric": [
+      "1.5p: memory image + registers/PC + variable values",
+      "1.5p: one instruction after another, no parallel execution inside one process"
+     ],
+     "refs": [
+      "c4 s7"
+     ]
+    },
+    {
+     "id": "4b",
+     "points": 4,
+     "q": "Describe message passing as an IPC mechanism: basic operations, message size, and the two ways of addressing the partner (with their primitives).",
+     "answer": "Processes communicate without shared variables, with two operations, send(message) and receive(message); messages have fixed or variable size. Direct communication: the processes name each other, send(P, msg), receive(Q, msg). Indirect: through mailboxes (ports) with unique IDs; processes communicate only if they share a mailbox; operations: create mailbox, send(A, msg), receive(A, msg), delete mailbox.",
+     "rubric": [
+      "1p: send/receive, no shared variables",
+      "0.5p: fixed or variable size",
+      "1p: direct with primitives",
+      "1.5p: indirect, mailboxes, operations"
+     ],
+     "refs": [
+      "c4 s11",
+      "c4 s12"
+     ]
+    },
+    {
+     "id": "4c",
+     "points": 4,
+     "q": "Explain the possible combinations of blocking and non-blocking send/receive. What does a non-blocking receive return when no message is available? What is a rendez-vous?",
+     "answer": "Blocking = synchronous: blocking send waits until the message is received; blocking receive waits until a message is available. Non-blocking = asynchronous: the sender sends and continues; a non-blocking receive returns either a valid message or an empty (null) message if none is available. Any combination is possible (blocking send + non-blocking receive, etc.). If both send and receive are blocking, the processes meet: a rendez-vous.",
+     "rubric": [
+      "1p: blocking send/receive",
+      "1p: non-blocking send",
+      "1p: non-blocking receive → message or null",
+      "1p: combinations, rendez-vous"
+     ],
+     "refs": [
+      "c4 s13"
+     ]
+    },
+    {
+     "id": "4d",
+     "points": 3,
+     "q": "For each of the following signals, give the event that generates it: SIGCHLD, SIGFPE, SIGSEGV. Which signal does a process receive when you type Ctrl-z?",
+     "answer": "SIGCHLD: sent by the kernel to the parent when a child process terminates (asynchronous notification). SIGFPE: the process performed a division by zero (arithmetic exception). SIGSEGV: illegal memory access, e.g. unallocated memory. Ctrl-z: SIGTSTP (suspends the process).",
+     "rubric": [
+      "0.75p: SIGCHLD",
+      "0.75p: SIGFPE",
+      "0.75p: SIGSEGV",
+      "0.75p: SIGTSTP"
+     ],
+     "refs": [
+      "c4 s15",
+      "c4 s18"
+     ]
+    }
+   ]
+  },
+  {
+   "n": 5,
+   "title": "Computer networks",
+   "points": 14,
+   "parts": [
+    {
+     "id": "5a",
+     "points": 4,
+     "q": "Compare the OSI model with the internet (DoD) model. Give one protocol for each layer of the internet model.",
+     "answer": "OSI has 7 layers: physical, data link, network, transport, session, presentation, application. The internet model merges the top three (session, presentation, application) into one application layer, and physical + data link into one link layer → 4 layers: link, network (internet), transport, application. Protocols: link: Ethernet, Wireless/Wi-Fi, Token Ring; network: IP; transport: TCP, UDP (SCTP); application: DNS, HTTP, SMTP, FTP, SSH. (OSI session: RPC; presentation: XDR, ASN.1, encryption, compression.)",
+     "rubric": [
+      "1p: 7 OSI layers",
+      "1.5p: what the internet model merges, 4 layers",
+      "1.5p: one correct protocol per layer"
+     ],
+     "refs": [
+      "c11 s6",
+      "c11 s7"
+     ]
+    },
+    {
+     "id": "5b",
+     "points": 3,
+     "q": "How are hosts identified on the internet? What is DNS (Domain Name System) and why is it useful?",
+     "answer": "By IP addresses: IPv4 uses 32 bits written as 4 bytes separated by dots (0.0.0.0–255.255.255.255), IPv6 uses 128 bits; some ranges are private (non-routable, e.g. 192.168.x.x, 10.x.x.x), the others are public. DNS maps names to IP addresses (e.g. fmi.unibuc.ro → 193.226.51.6): names are easier to remember and stay the same if the IP changes. Initially each machine had /etc/hosts; now the address book is distributed over name servers that copy from the root name servers. Tools: nslookup, dig, whois.",
+     "rubric": [
+      "1p: IPv4 32 bits / IPv6 128 bits, private vs public",
+      "1p: DNS maps names to IPs, name stays if IP changes",
+      "1p: name servers / root servers (vs /etc/hosts)"
+     ],
+     "refs": [
+      "c11 s8",
+      "c11 s10"
+     ]
+    },
+    {
+     "id": "5c",
+     "points": 4,
+     "q": "A sender writes three messages of 100 bytes each, one after the other, on a socket. How many reads may the receiver need, and what may it get, if the socket is TCP? And if it is UDP? Explain.",
+     "answer": "TCP: byte-stream semantics (like a pipe): message boundaries are not kept. The receiver gets all 300 bytes, correct and in order (lost packets are retransmitted), but split arbitrarily: one read may return all 300 bytes, or 3 reads of 100, or any other split; the application must separate the messages itself.\nUDP: each message is a datagram, read whole, one datagram per read: at most 3 reads of 100 bytes. But there are no guarantees: datagrams can be lost (not retransmitted) or arrive out of order, so the receiver may get fewer than 3, in another order.",
+     "rubric": [
+      "2p: TCP: byte stream, all bytes in order, arbitrary number of reads",
+      "2p: UDP: whole datagrams per read, may be lost/reordered"
+     ],
+     "refs": [
+      "c11 s13",
+      "c11 s14"
+     ]
+    },
+    {
+     "id": "5d",
+     "points": 3,
+     "q": "Explain the following session. What protocol and port are used, what is each line for, and what is the difference to port 443?",
+     "code": "$ telnet fmi.unibuc.ro 80\nGET / HTTP/1.1\nHost: fmi.unibuc.ro\n",
+     "answer": "telnet opens a TCP connection to the web server fmi.unibuc.ro on port 80, the HTTP (HyperText Transfer Protocol) port, so we can type the protocol by hand. `GET / HTTP/1.1` asks for the root document (/) with HTTP version 1.1; `Host:` names the site (required in HTTP/1.1); the empty line ends the request; the server replies with headers and the HTML page. Port 443 is HTTPS: the same protocol, encrypted, so it cannot be typed by hand like this.",
+     "rubric": [
+      "1p: TCP connection to port 80 = HTTP",
+      "1.5p: GET line, Host header, empty line ends the request",
+      "0.5p: 443 = HTTPS, encrypted"
+     ],
+     "refs": [
+      "c11 s16",
+      "c11 s17",
+      "c11 s15"
+     ]
+    }
+   ]
+  }
+ ]
+}

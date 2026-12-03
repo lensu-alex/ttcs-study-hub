@@ -1,17 +1,19 @@
 # Handoff
 
 **State:** TTCS study hub, live on GitHub Pages (https://lensu-alex.github.io/ttcs-study-hub/). Lectures 1–11 covered.
+New (2026-12-03): **practice exams** in `exams.html` + `exams/`.
 
-**Last change (2026-11-26):** Flashcards keep your place: each selection (deck + lectures + hide-known) stores its
-shuffled order and position in `cards.sessions` (last 12 kept), so leaving or reloading resumes on the same card;
-"Shuffle, start over" restarts. New "Your progress" box at the bottom of Flashcards saves all `ttcs.*` localStorage
-to a .json file and loads it on another device (known cards from both devices are merged). Assets at `?v=9`.
-Earlier the same day: lecture chips (All, 1–11) in `cards.lecs`. Podcast tab unchanged.
+**Last change (2026-12-03):** 15 practice papers (`exams/bank/exam01–15.json`, 70 pts / 80 min, Olaru style, English)
+plus the 3 real past papers translated (`past-2025-01`, `past-2025-02` = first page only, `past-2026-01`). Each part
+has a model answer, rubric and slide refs. `python3 exams/server.py --open` serves the hub on :8765; submitting an
+exam saves the answers in `exams/results/<exam>/<attempt>.json` and a background queue grades them with headless
+Claude Code (`claude -p --json-schema`, default model opus, no API key). Regrade button on errors. Tested end to end.
 
-**Next:** when a new lecture arrives, follow README.txt (PDF → build.py → notes, glossary, quiz, commands,
-theory cards and a podcast episode), bump `?v=N`, commit and push.
+**Next:** none required. Ideas: more papers when the 2027 exam date nears; when new lectures arrive, add questions.
+If a past-paper photo of the missing Feb 2025 page 2 turns up, complete `past-2025-02.json` (drop `"partial"`).
 
-**Machine-specific:** `pdfs/` (original course PDFs) exists only on the Mac, at `~/Desktop/TTCS-Course/pdfs`, and is
+**Machine-specific:** `exams/results/` (your answers + grades) is gitignored because the repo is public; it is in
+`.sync-data`, so copy it with `proj data pull` / `proj data push`. Grading needs `claude` installed and logged in on
+the machine running the server. `pdfs/` (original course PDFs) exists only on the Mac, at `~/Desktop/TTCS-Course/pdfs`,
 gitignored; never commit it. Rebuilding slide images needs those PDFs and a `.venv` with PyMuPDF.
-
-Rendering audio needs the Mac (Apple Silicon, mlx-audio): venv `.venv-tts` per README.txt, plus ffmpeg (installed via brew).
+Rendering podcast audio needs the Mac (Apple Silicon, mlx-audio): venv `.venv-tts` per README.txt, plus ffmpeg.
