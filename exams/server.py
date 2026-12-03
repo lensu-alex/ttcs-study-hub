@@ -5,7 +5,7 @@ Serves the hub (so exams.html can use assets/app.css) and a small JSON API. When
 an exam, your answers are saved in exams/results/ and graded in the background by Claude Code
 running headless (`claude -p`), using your own Claude login, no API key.
 
-    python3 exams/server.py            # then open http://localhost:8765/exams.html
+    python3 exams/server.py            # then open http://localhost:8642/exams.html
     python3 exams/server.py --open     # same, and opens the browser
     python3 exams/server.py --host 0.0.0.0   # reachable from other devices (phone over Tailscale)
 
@@ -321,7 +321,7 @@ class Handler(SimpleHTTPRequestHandler):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--host", default="127.0.0.1")
-    ap.add_argument("--port", type=int, default=8765)
+    ap.add_argument("--port", type=int, default=8642)
     ap.add_argument("--model", default="opus", help="model the grader uses (default: opus)")
     ap.add_argument("--open", action="store_true", help="open the exams page in the browser")
     args = ap.parse_args()

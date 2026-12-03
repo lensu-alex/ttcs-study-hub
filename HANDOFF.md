@@ -5,9 +5,13 @@ New (2026-12-03): **practice exams** in `exams.html` + `exams/`.
 
 **Last change (2026-12-03):** 15 practice papers (`exams/bank/exam01–15.json`, 70 pts / 80 min, Olaru style, English)
 plus the 3 real past papers translated (`past-2025-01`, `past-2025-02` = first page only, `past-2026-01`). Each part
-has a model answer, rubric and slide refs. `python3 exams/server.py --open` serves the hub on :8765; submitting an
+has a model answer, rubric and slide refs. `python3 exams/server.py --open` serves the hub on :8642; submitting an
 exam saves the answers in `exams/results/<exam>/<attempt>.json` and a background queue grades them with headless
 Claude Code (`claude -p --json-schema`, default model opus, no API key). Regrade button on errors. Tested end to end.
+
+**Launching:** Desktop shortcut `TTCS Exams.app` (Mac) runs `exams/start.sh`: starts the server in the background on
+port 8642 (8765 is taken by the ftc-scout label tool) and opens the page. Log: `exams/results/server.log`. On Linux
+run `sh exams/make-shortcut.sh` once to get the same shortcut on the Desktop.
 
 **Next:** none required. Ideas: more papers when the 2027 exam date nears; when new lectures arrive, add questions.
 If a past-paper photo of the missing Feb 2025 page 2 turns up, complete `past-2025-02.json` (drop `"partial"`).
