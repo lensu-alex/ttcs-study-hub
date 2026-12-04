@@ -21,3 +21,5 @@ If a past-paper photo of the missing Feb 2025 page 2 turns up, complete `past-20
 the machine running the server. `pdfs/` (original course PDFs) exists only on the Mac, at `~/Desktop/TTCS-Course/pdfs`,
 gitignored; never commit it. Rebuilding slide images needs those PDFs and a `.venv` with PyMuPDF.
 Rendering podcast audio needs the Mac (Apple Silicon, mlx-audio): venv `.venv-tts` per README.txt, plus ffmpeg.
+
+**2026-12-04:** fixed the quiz "Next question" button showing before an answer (CSS `[hidden]` rule in assets/app.css); full browser sweep of every page found no errors.
