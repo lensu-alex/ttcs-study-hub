@@ -47,6 +47,7 @@ Practice exams (exams.html)
   Shortcut: double-click "TTCS Exams" on the Desktop (make it once per laptop: sh exams/make-shortcut.sh).
             It starts the server in the background and opens the page.
   Start:   python3 exams/server.py --open      (then http://localhost:8642/exams.html)
+  No server: exams.html reads exams/bank/index.json and lets you mark yourself (python3 exams/make-index.py after changing the bank)
   Needs:   python3 and Claude Code (`claude`, logged in). No API key: grading runs
            `claude -p` with your own subscription. Works the same on macOS and Linux.
   Phone:   python3 exams/server.py --host 0.0.0.0, then open http://<laptop>:8642/exams.html
