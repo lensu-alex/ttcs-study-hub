@@ -44,7 +44,7 @@ In the slide viewer: E shows or hides the explanation, T the thumbnails, F is fu
 Practice exams (exams.html)
   15 practice papers in the style of Olaru's written exam (70 points, 80 minutes) plus the
   3 real past papers translated to English. Claude grades your answers on this laptop.
-  Shortcut: double-click "TTCS Exams" on the Desktop (make it once per laptop: sh exams/make-shortcut.sh).
+  Shortcut: double-click "TTCS Exams" on the Desktop (make it once per laptop: sh ../lensu-alex.github.io/local/make-shortcut.sh   once per laptop: one "Study Hubs" shortcut for all hubs
             It starts the server in the background and opens the page.
   Start:   python3 exams/server.py --open      (then http://localhost:8642/exams.html)
   No server: exams.html reads exams/bank/index.json and lets you mark yourself (python3 exams/make-index.py after changing the bank)
